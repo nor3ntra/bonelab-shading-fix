@@ -27,7 +27,7 @@ Material-AO specular visibility:
     aoVisibility = saturate(pow(max(saturate(NoV) + AO, 1e-4), exponent) - 1 + AO)
     aoVisibility = lerp(1, aoVisibility, MaterialAOStrength)
 
-The result is blended against 1 by the master enable scalar and multiplies only the environment-probe contribution. In the SSR path, it multiplies both the SSR contribution and the probe contribution that remains as the SSR fallback. It does not modify diffuse lighting or emission. The existing horizon-occlusion function remains in place.
+The fragment functions preserve the raw material-AO value before SLZ resets its final multiplier when screen-space AO is enabled. They divide the existing indirect-AO value by the material-AO portion to recover the separate screen-space term, then pass the raw material AO to the new specular-visibility function. This lets the new formula replace the previous uniform AO multiplier rather than double-count it. The result is blended against 1 by the master enable scalar and multiplies only the environment-probe contribution. In the SSR path, it multiplies both the SSR contribution and the probe contribution that remains as the SSR fallback. It does not modify diffuse lighting or emission. The existing horizon-occlusion function remains in place.
 
 The baked-light curve is the same exponential family used in SLZ's newer public rendering code. It is intentionally exposed as a blend strength because the lighting units in the shipping game have not been measured. Do not claim that its response has been calibrated to the M4 screenshot until it has been tested in-game.
 
