@@ -95,14 +95,14 @@ def patch_lighting() -> None:
 
     replace_once(
         lighting,
-        "real3 SLZPBRFragment(SLZFragData fragData, SLZSurfData surfData)\\n{\\n    real3 diffuse",
-        "real3 SLZPBRFragment(SLZFragData fragData, SLZSurfData surfData)\\n{\\n    real materialAOForSpecular = surfData.occlusion;\\n    real3 diffuse",
+        "real3 SLZPBRFragment(SLZFragData fragData, SLZSurfData surfData)\n{\n    real3 diffuse",
+        "real3 SLZPBRFragment(SLZFragData fragData, SLZSurfData surfData)\n{\n    real materialAOForSpecular = surfData.occlusion;\n    real3 diffuse",
         "capture material AO before SSAO setup",
     )
     replace_once(
         lighting,
-        "        ao.directAmbientOcclusion = 1.0h;\\n    #endif\\n    \\n       \\n    #if defined(LIGHTMAP_ON)",
-        "        ao.directAmbientOcclusion = 1.0h;\\n    #endif\\n\\n    real indirectSpecularAO = ao.indirectAmbientOcclusion;\\n    #if defined(_SCREEN_SPACE_OCCLUSION)\\n        indirectSpecularAO = min(indirectSpecularAO / max(materialAOForSpecular, 1e-4), 1.0);\\n    #endif\\n    \\n    #if defined(LIGHTMAP_ON)",
+        "        ao.directAmbientOcclusion = 1.0h;\n    #endif\n    \n       \n    #if defined(LIGHTMAP_ON)",
+        "        ao.directAmbientOcclusion = 1.0h;\n    #endif\n\n    real indirectSpecularAO = ao.indirectAmbientOcclusion;\n    #if defined(_SCREEN_SPACE_OCCLUSION)\n        indirectSpecularAO = min(indirectSpecularAO / max(materialAOForSpecular, 1e-4), 1.0);\n    #endif\n    \n    #if defined(LIGHTMAP_ON)",
         "separate screen AO from material AO for standard specular",
     )
 
@@ -133,14 +133,14 @@ def patch_lighting() -> None:
 
     replace_once(
         ssr,
-        "real3 SLZPBRFragmentSSR(SLZFragData fragData, SLZSurfData surfData, SSRExtraData ssrExtra)\\n{\\n    real3 diffuse",
-        "real3 SLZPBRFragmentSSR(SLZFragData fragData, SLZSurfData surfData, SSRExtraData ssrExtra)\\n{\\n    real materialAOForSpecular = surfData.occlusion;\\n    real3 diffuse",
+        "real3 SLZPBRFragmentSSR(SLZFragData fragData, SLZSurfData surfData, SSRExtraData ssrExtra)\n{\n    real3 diffuse",
+        "real3 SLZPBRFragmentSSR(SLZFragData fragData, SLZSurfData surfData, SSRExtraData ssrExtra)\n{\n    real materialAOForSpecular = surfData.occlusion;\n    real3 diffuse",
         "capture material AO before SSR AO setup",
     )
     replace_once(
         ssr,
-        "    ao.directAmbientOcclusion = 1.0h;\\n#endif\\n\\n#if defined(LIGHTMAP_ON)",
-        "    ao.directAmbientOcclusion = 1.0h;\\n#endif\\n\\nreal indirectSpecularAO = ao.indirectAmbientOcclusion;\\n#if defined(_SCREEN_SPACE_OCCLUSION)\\n    indirectSpecularAO = min(indirectSpecularAO / max(materialAOForSpecular, 1e-4), 1.0);\\n#endif\\n\\n#if defined(LIGHTMAP_ON)",
+        "    ao.directAmbientOcclusion = 1.0h;\n#endif\n\n#if defined(LIGHTMAP_ON)",
+        "    ao.directAmbientOcclusion = 1.0h;\n#endif\n\nreal indirectSpecularAO = ao.indirectAmbientOcclusion;\n#if defined(_SCREEN_SPACE_OCCLUSION)\n    indirectSpecularAO = min(indirectSpecularAO / max(materialAOForSpecular, 1e-4), 1.0);\n#endif\n\n#if defined(LIGHTMAP_ON)",
         "separate screen AO from material AO for SSR specular",
     )
 
