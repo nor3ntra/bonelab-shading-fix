@@ -13,7 +13,7 @@ The LitMAS shader assets are copied from ModResources/SLZShaders~/LitMAS*.shader
 
 ## Occlusion math
 
-The helper is src/Shaders/SpecularOcclusion.hlsl. It takes the local baked diffuse contribution captured after lightmap/SH evaluation but before real-time direct lighting is added.
+The helper is `src/Shaders/SpecularOcclusion.hlsl`. It takes the local baked diffuse contribution captured after lightmap/SH evaluation but before real-time direct lighting is added. It also provides a perceptual-roughness floor: the LitMAS MAS texture stores smoothness in its blue channel, and `SLZGetSurfDataMetallicGloss` converts that value into perceptual roughness. The floor is applied after the material's normal-map smoothness contribution, so it affects both direct GGX highlights and indirect reflection blur. The floor is blended out when the master toggle is disabled.
 
 Baked-light visibility:
 
