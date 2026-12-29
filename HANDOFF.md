@@ -19,7 +19,7 @@ Owner-provided environment notes:
 - UnityProject/Assets/BonelabSpecularOcclusion/Editor/BuildAssetBundle.cs builds the renamed LitMAS shader assets into a Windows AssetBundle and creates a common-keyword ShaderVariantCollection.
 - src/Mod/BonelabSpecularOcclusion.csproj targets net6.0 and references the user's generated MelonLoader IL2CPP assemblies.
 - src/Mod/BonelabSpecularOcclusionMod.cs loads the bundle, sets global shader controls, replaces matching SLZ/LitMAS material shaders, scans for later-created renderers, logs discovered shader names, and provides an F8 toggle.
-- scripts/build.ps1 performs source preparation, managed compilation, Unity AssetBundle building, and deployment.
+- scripts/build.ps1 performs source preparation, managed compilation, Unity AssetBundle building, and deployment. The Unity stage runs in normal Editor mode rather than `-batchmode`, so a Hub-activated Personal license does not need to satisfy the separate headless entitlement check; the Editor window opens during the build.
 
 ## Source revision and integration sites
 
