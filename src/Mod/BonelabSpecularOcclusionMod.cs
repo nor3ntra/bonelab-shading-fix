@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using MelonLoader;
+using MelonLoader.Utils;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 [assembly: MelonInfo(typeof(BonelabSpecularOcclusion.BonelabSpecularOcclusionMod),
     "BONELAB Specular Occlusion", "0.2.0", "nor3ntra")]
@@ -31,7 +31,7 @@ namespace BonelabSpecularOcclusion
 
         private KeyCode _toggleKey = KeyCode.F8;
         private float _nextScanTime;
-        private bool _loggedNoMatch;
+        private float _nextNoMatchLogTime;
         private int _replacedMaterialCount;
 
         public override void OnInitializeMelon()
@@ -40,8 +40,6 @@ namespace BonelabSpecularOcclusion
             {
                 CreatePreferences();
                 LoadShaderBundle();
-
-                SceneManager.sceneLoaded += OnSceneLoaded;
                 ApplyGlobalSettings();
 
                 LoggerInstance.Msg("Unity: " + Application.unityVersion);
@@ -54,7 +52,7 @@ namespace BonelabSpecularOcclusion
                     LoggerInstance.Warning("The shader bundle loaded but contained no replacement shaders.");
 
                 _nextScanTime = Time.unscaledTime + 1.0f;
-                LoggerInstance.Msg("Initialised. F8 toggles the effect; preferences are in MelonPreferences.cfg.");
+                LoggerInstance.Msg("Initialised. " + _toggleKey + " toggles the effect; preferences are in MelonPreferences.cfg.");
             }
             catch (Exception ex)
             {
@@ -64,7 +62,6 @@ namespace BonelabSpecularOcclusion
 
         public override void OnDeinitializeMelon()
         {
-            SceneManager.sceneLoaded -= OnSceneLoaded;
             Shader.SetGlobalFloat("_BonelabSpecularOcclusionEnabled", 0.0f);
             if (_bundle != null)
             {
@@ -144,13 +141,6 @@ namespace BonelabSpecularOcclusion
             LoggerInstance.Msg("Loaded " + _replacementShaders.Count + " patched LitMAS shader(s) from the AssetBundle.");
         }
 
-        private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-        {
-            _loggedNoMatch = false;
-            _nextScanTime = 0.0f;
-            LoggerInstance.Msg("Scene loaded: " + scene.name + "; scanning for LitMAS renderers.");
-        }
-
         private void ApplyGlobalSettings()
         {
             Shader.SetGlobalFloat("_BonelabSpecularOcclusionEnabled", _enabled != null && _enabled.Value ? 1.0f : 0.0f);
@@ -205,9 +195,9 @@ namespace BonelabSpecularOcclusion
                 LoggerInstance.Msg("Patched " + replacementsThisPass + " material(s) this scan; total replacements: " +
                     _replacedMaterialCount + "; renderers scanned: " + scanned + ".");
             }
-            else if (!_loggedNoMatch)
+            else if (Time.unscaledTime >= _nextNoMatchLogTime)
             {
-                _loggedNoMatch = true;
+                _nextNoMatchLogTime = Time.unscaledTime + 30.0f;
                 LoggerInstance.Warning("No SLZ/LitMAS materials were replaced yet. The target object may use another shader, " +
                     "or this BONELAB build may not use the pinned LitMAS source.");
                 int shown = 0;
