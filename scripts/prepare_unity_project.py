@@ -217,6 +217,10 @@ def write_project_files() -> None:
             {
                 "name": "SLZ",
                 "url": "https://registry.stresslevelzero.com",
+                # SLZ publishes modified packages under Unity's core package
+                # names. Force UPM to prefer those registry packages over the
+                # built-in SRP versions bundled with Unity 2021.3.
+                "overrideBuiltIns": True,
                 "scopes": [
                     "com.stresslevelzero",
                     "com.unity.render-pipelines",
