@@ -1,81 +1,47 @@
 #ifndef BONELAB_SPECULAR_OCCLUSION_INCLUDED
 #define BONELAB_SPECULAR_OCCLUSION_INCLUDED
 
-// Standalone prototype. This file intentionally does not copy SLZ shader code.
-// Inputs must be supplied by the LitMAS integration point:
-//   noV             - saturated dot(normal, view)
-//   materialAO      - material/ambient visibility, where 1 means unoccluded
-//   roughness       - perceptual roughness in [0, 1]
-//   localDiffuse    - local baked/SH diffuse irradiance, in linear space
-//   probeDiffuse    - same-space estimate of the reflection probe's broad ambient level
-//   strength        - user control; 0 disables the baked-light normalisation
-//
-// Important: localDiffuse and probeDiffuse must use compatible exposure and
-// units. Until verified in BONELAB, the caller should be able to disable this
-// term independently of the material-AO term.
+// Runtime controls are populated by the MelonLoader mod. With the controls
+// left at zero, the patched shaders render exactly as their unmodified source.
+float _BonelabSpecularOcclusionEnabled;
+float _BonelabSpecularOcclusionStrength;
+float _BonelabSpecularOcclusionAOStrength;
 
-float BonelabLuminance(float3 rgb)
+float SLZBonelabLuminance(float3 linearRgb)
 {
-    return dot(max(rgb, 0.0), float3(0.2126, 0.7152, 0.0722));
+    return dot(max(linearRgb, 0.0), float3(0.2126, 0.7152, 0.0722));
 }
 
-// Frostbite/Gotanda-style AO specular visibility approximation.
-// Kept local to this file so this prototype has no dependency on a particular
-// URP version's CommonLighting.hlsl implementation.
-float BonelabSpecularOcclusionFromAO(
-    float noV,
-    float ambientOcclusion,
-    float roughness)
-{
-    noV = saturate(noV);
-    ambientOcclusion = saturate(ambientOcclusion);
-    roughness = saturate(roughness);
-
-    float exponent = exp2(-16.0 * roughness - 1.0);
-    return saturate(pow(max(noV + ambientOcclusion, 1e-4), exponent)
-                    - 1.0 + ambientOcclusion);
-}
-
-// Estimates how much of the broad probe response is plausible at this
-// surface, based on local baked diffuse illumination. This is deliberately
-// exposed as a separate term: it can be tuned or disabled without changing AO.
-float BonelabBakedLightSpecularVisibility(
-    float3 localDiffuse,
-    float3 probeDiffuse,
-    float strength)
-{
-    float localLevel = BonelabLuminance(localDiffuse);
-    float probeLevel = BonelabLuminance(probeDiffuse);
-
-    // Avoid unstable ratios when the probe estimate is effectively black.
-    float ratio = localLevel / max(probeLevel, 1e-4);
-    float visibility = saturate(ratio);
-
-    // Strength 0 -> no change; strength 1 -> full ratio; higher values
-    // produce a progressively stronger response in dimly lit areas.
-    return lerp(1.0, pow(max(visibility, 1e-4), max(strength, 0.0)), saturate(strength));
-}
-
-// Multiply the reflection-probe/SSR specular contribution by this value.
-// Do not multiply the entire lit result: diffuse and emission must remain
-// unaffected. Keep existing horizon occlusion in the caller.
-float BonelabGetSpecularOcclusion(
+// Call only for indirect probe/SSR specular. bakedDiffuse must be the local
+// lightmap/SH contribution captured before real-time direct lighting is added.
+float SLZBonelabSpecularOcclusion(
     float noV,
     float materialAO,
-    float roughness,
-    float3 localDiffuse,
-    float3 probeDiffuse,
-    float bakedLightStrength,
-    float aoStrength)
+    float perceptualRoughness,
+    float3 bakedDiffuse)
 {
-    float aoVisibility = BonelabSpecularOcclusionFromAO(
-        noV, materialAO, roughness);
-    aoVisibility = lerp(1.0, aoVisibility, saturate(aoStrength));
+    float enabled = saturate(_BonelabSpecularOcclusionEnabled);
+    if (enabled <= 0.0)
+        return 1.0;
 
-    float bakedVisibility = BonelabBakedLightSpecularVisibility(
-        localDiffuse, probeDiffuse, bakedLightStrength);
+    float localDiffuseLevel = SLZBonelabLuminance(bakedDiffuse);
 
-    return saturate(aoVisibility * bakedVisibility);
+    // SLZ's newer renderer uses this same exponential family. It strongly
+    // attenuates probe energy in near-black baked regions, then approaches 1.
+    float bakedVisibility = saturate(1.0 - exp2(-40.0 * max(localDiffuseLevel, 0.0)));
+    bakedVisibility = lerp(1.0, bakedVisibility,
+        saturate(_BonelabSpecularOcclusionStrength));
+
+    // Frostbite/Gotanda specular visibility approximation from material AO.
+    // AO convention: 1 = fully visible, 0 = fully occluded.
+    float ao = saturate(materialAO);
+    float exponent = exp2(-16.0 * saturate(perceptualRoughness) - 1.0);
+    float aoVisibility = saturate(
+        pow(max(saturate(noV) + ao, 1e-4), exponent) - 1.0 + ao);
+    aoVisibility = lerp(1.0, aoVisibility,
+        saturate(_BonelabSpecularOcclusionAOStrength));
+
+    return lerp(1.0, bakedVisibility * aoVisibility, enabled);
 }
 
 #endif // BONELAB_SPECULAR_OCCLUSION_INCLUDED
