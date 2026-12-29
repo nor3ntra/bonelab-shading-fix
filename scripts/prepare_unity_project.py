@@ -91,7 +91,7 @@ def patch_lighting() -> None:
     replace_once(
         lighting,
         "real3 reflectionProbe = GlossyEnvironmentReflection(reflectionDir, fragData.position, surfData.perceptualRoughness, 1.0h);",
-        "real3 reflectionProbe = GlossyEnvironmentReflection(reflectionDir, fragData.position, surfData.perceptualRoughness, 1.0h);\n    reflectionProbe *= SLZBonelabSpecularOcclusion(fragData.NoV, materialAO, surfData.perceptualRoughness);",
+        "real3 reflectionProbe = GlossyEnvironmentReflection(reflectionDir, fragData.position, surfData.perceptualRoughness, 1.0h);\n    reflectionProbe *= SLZBonelabSpecularOcclusion(fragData.NoV, materialAO, surfData.perceptualRoughness, indSSAO);",
         "standard probe occlusion",
     )
     replace_once(
@@ -110,7 +110,7 @@ def patch_lighting() -> None:
     replace_once(
         lighting,
         "        ao.directAmbientOcclusion = 1.0h;\n    #endif\n    \n       \n    #if defined(LIGHTMAP_ON)",
-        "        ao.directAmbientOcclusion = 1.0h;\n    #endif\n\n    real indirectSpecularAO = ao.indirectAmbientOcclusion;\n    #if defined(_SCREEN_SPACE_OCCLUSION)\n        indirectSpecularAO = min(indirectSpecularAO / max(materialAOForSpecular, 1e-4), 1.0);\n    #endif\n    \n    #if defined(LIGHTMAP_ON)",
+        "        ao.directAmbientOcclusion = 1.0h;\n    #endif\n\n    real indirectSpecularAO = 1.0h;\n    #if defined(_SCREEN_SPACE_OCCLUSION)\n        AmbientOcclusionFactor screenAOForSpecular = GetScreenSpaceAmbientOcclusion(fragData.screenUV);\n        indirectSpecularAO = screenAOForSpecular.indirectAmbientOcclusion;\n    #endif\n    \n    #if defined(LIGHTMAP_ON)",
         "separate screen AO from material AO for standard specular",
     )
 
@@ -123,7 +123,7 @@ def patch_lighting() -> None:
     replace_once(
         ssr,
         "#endif\n\n    real surfaceReduction = 1.0h / (surfData.roughness * surfData.roughness + 1.0h);",
-        "#endif\n\n    real specularOcclusion = SLZBonelabSpecularOcclusion(fragData.NoV, materialAO, surfData.perceptualRoughness);\n    reflectionProbe *= specularOcclusion;\n    SSRColor.rgb *= specularOcclusion;\n\n    real surfaceReduction = 1.0h / (surfData.roughness * surfData.roughness + 1.0h);",
+        "#endif\n\n    real specularOcclusion = SLZBonelabSpecularOcclusion(fragData.NoV, materialAO, surfData.perceptualRoughness, indSSAO);\n    reflectionProbe *= specularOcclusion;\n    SSRColor.rgb *= specularOcclusion;\n\n    real surfaceReduction = 1.0h / (surfData.roughness * surfData.roughness + 1.0h);",
         "SSR probe and screen-space reflection occlusion",
     )
     replace_once(
@@ -142,7 +142,7 @@ def patch_lighting() -> None:
     replace_once(
         ssr,
         "    ao.directAmbientOcclusion = 1.0h;\n#endif\n\n#if defined(LIGHTMAP_ON)",
-        "    ao.directAmbientOcclusion = 1.0h;\n#endif\n\nreal indirectSpecularAO = ao.indirectAmbientOcclusion;\n#if defined(_SCREEN_SPACE_OCCLUSION)\n    indirectSpecularAO = min(indirectSpecularAO / max(materialAOForSpecular, 1e-4), 1.0);\n#endif\n\n#if defined(LIGHTMAP_ON)",
+        "    ao.directAmbientOcclusion = 1.0h;\n#endif\n\nreal indirectSpecularAO = 1.0h;\n#if defined(_SCREEN_SPACE_OCCLUSION)\n    AmbientOcclusionFactor screenAOForSpecular = GetScreenSpaceAmbientOcclusion(fragData.screenUV);\n    indirectSpecularAO = screenAOForSpecular.indirectAmbientOcclusion;\n#endif\n\n#if defined(LIGHTMAP_ON)",
         "separate screen AO from material AO for SSR specular",
     )
 
