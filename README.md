@@ -40,7 +40,7 @@ The build script defaults directly to the reported BONELAB game folder at `C:\Pr
 
 The script performs these steps:
 
-1. Fetches the exact SLZ Custom-URP commit f57d7bd6b76259150c1074f45bf0356ceae1a413.
+1. Fetches the exact SLZ Custom-URP commit f57d7bd6b76259150c1074f45bf0356ceae1a413. The generated Unity manifest references it as a local package using a path relative to `UnityProject/Packages` (`file:../../External/Custom-URP`), and the preparation script validates that the package name and resolved path are correct.
 2. Patches ShaderLibrary/SLZLighting.hlsl and ShaderLibrary/SLZLightingSSR.hlsl. The patcher fails if the expected upstream integration points are missing or ambiguous.
 3. Copies the LitMAS shader source and required include trees into the generated Unity project, renaming the shader assets while preserving their material property layouts.
 4. Builds the IL2CPP MelonLoader DLL against the assemblies generated in the BONELAB installation.
