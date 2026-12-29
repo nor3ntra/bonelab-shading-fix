@@ -6,7 +6,7 @@ using MelonLoader.Utils;
 using UnityEngine;
 
 [assembly: MelonInfo(typeof(BonelabSpecularOcclusion.BonelabSpecularOcclusionMod),
-    "BONELAB Specular Occlusion", "0.2.0", "nor3ntra")]
+    "BONELAB Specular Occlusion", "0.3.0", "nor3ntra")]
 [assembly: MelonGame("Stress Level Zero", "BONELAB")]
 
 namespace BonelabSpecularOcclusion
@@ -26,8 +26,6 @@ namespace BonelabSpecularOcclusion
         private ShaderVariantCollection _variantCollection;
         private MelonPreferences_Entry<bool> _enabled;
         private MelonPreferences_Entry<float> _strength;
-        private MelonPreferences_Entry<float> _aoStrength;
-        private MelonPreferences_Entry<float> _roughnessFloor;
         private MelonPreferences_Entry<float> _scanInterval;
         private MelonPreferences_Entry<string> _toggleKeyName;
 
@@ -126,9 +124,7 @@ namespace BonelabSpecularOcclusion
         {
             var category = MelonPreferences.CreateCategory("BonelabSpecularOcclusion");
             _enabled = category.CreateEntry("Enabled", true);
-            _strength = category.CreateEntry("BakedLightStrength", 1.0f);
-            _aoStrength = category.CreateEntry("MaterialAOStrength", 1.0f);
-            _roughnessFloor = category.CreateEntry("MinimumPerceptualRoughness", 0.35f);
+            _strength = category.CreateEntry("SpecularOcclusionStrength", 1.0f);
             _scanInterval = category.CreateEntry("RendererScanIntervalSeconds", 2.0f);
             _toggleKeyName = category.CreateEntry("ToggleKey", "F8");
 
@@ -139,8 +135,6 @@ namespace BonelabSpecularOcclusion
             }
 
             _strength.Value = Mathf.Clamp01(_strength.Value);
-            _aoStrength.Value = Mathf.Clamp01(_aoStrength.Value);
-            _roughnessFloor.Value = Mathf.Clamp(_roughnessFloor.Value, 0.0f, 0.75f);
             _scanInterval.Value = Mathf.Clamp(_scanInterval.Value, 0.5f, 15.0f);
         }
 
@@ -201,8 +195,7 @@ namespace BonelabSpecularOcclusion
         {
             Shader.SetGlobalFloat("_BonelabSpecularOcclusionEnabled", _enabled != null && _enabled.Value ? 1.0f : 0.0f);
             Shader.SetGlobalFloat("_BonelabSpecularOcclusionStrength", _strength == null ? 1.0f : Mathf.Clamp01(_strength.Value));
-            Shader.SetGlobalFloat("_BonelabSpecularOcclusionAOStrength", _aoStrength == null ? 1.0f : Mathf.Clamp01(_aoStrength.Value));
-            Shader.SetGlobalFloat("_BonelabSpecularRoughnessFloor", _roughnessFloor == null ? 0.0f : Mathf.Clamp(_roughnessFloor.Value, 0.0f, 0.75f));
+            Shader.SetGlobalFloat("_BonelabSpecularOcclusionStrength", _strength == null ? 1.0f : Mathf.Clamp01(_strength.Value));
         }
 
         private void ScanLoadedRenderers()
