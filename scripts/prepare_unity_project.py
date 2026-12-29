@@ -237,6 +237,11 @@ def write_project_files() -> None:
                 package_metadata["dependencies"]["com.unity.render-pipelines.core"],
             "com.unity.shadergraph":
                 package_metadata["dependencies"]["com.unity.shadergraph"],
+            # Custom-URP's asmdef uses these packages to define
+            # ENABLE_VR and ENABLE_XR_MODULE. Without them, XRPass.cs is
+            # compiled out while CameraData still declares its XRPass field.
+            "com.unity.modules.vr": "1.0.0",
+            "com.unity.modules.xr": "1.0.0",
         }
     }
     manifest_path = PROJECT / "Packages" / "manifest.json"
