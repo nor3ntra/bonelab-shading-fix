@@ -5,12 +5,12 @@ A Windows PCVR MelonLoader mod prototype for reducing implausible LitMAS reflect
 ## What is implemented
 
 - A source patch for the BONELAB-era SLZ URP lighting code.
-- Baked-light specular occlusion in the standard reflection-probe path.
-- The same occlusion term in the screen-space-reflection path and its probe fallback.
-- Material-AO specular visibility, using the Frostbite/Gotanda approximation.
+- View- and roughness-aware ambient specular occlusion in the standard reflection-probe path.
+- The same occlusion term in screen-space reflections and their reflection-probe fallback.
+- Original diffuse lighting, material roughness, and direct-light GGX highlights are preserved.
 - A Unity 2021.3.16f1 AssetBundle builder which includes renamed LitMAS shader assets and a ShaderVariantCollection.
 - An IL2CPP MelonLoader mod which loads the AssetBundle and replaces matching SLZ/LitMAS/* materials, including materials found after startup.
-- MelonPreferences for enable state, baked-light strength, material-AO strength, scan cadence, and toggle key.
+- MelonPreferences for enable state, specular-occlusion strength, scan cadence, and toggle key.
 - Runtime diagnostics for Unity version, render pipeline, graphics API, shader names seen, and successful material replacements.
 
 ## Build requirements
@@ -71,9 +71,7 @@ Preference identifiers:
 | Preference | Default | Purpose |
 |---|---:|---|
 | Enabled | true | Global enable/disable |
-| BakedLightStrength | 1.0 | Blend strength of the baked-light occlusion curve (0–1) |
-| MaterialAOStrength | 1.0 | Blend strength of material-AO specular occlusion (0–1) |
-| MinimumPerceptualRoughness | 0.35 | Minimum LitMAS perceptual roughness (0–0.75); broadens overly sharp direct and indirect highlights |
+| SpecularOcclusionStrength | 1.0 | Blend from original AO attenuation to view/roughness-aware specular occlusion (0–1) |
 | RendererScanIntervalSeconds | 2.0 | How often newly loaded/spawned renderers are inspected |
 | ToggleKey | F8 | Keyboard toggle key |
 
@@ -81,13 +79,9 @@ The game log should report the loaded replacement shader count and, once a match
 
 ## How the shader behaves
 
-The local baked diffuse level is reduced to a scalar luminance and fed through the SLZ exponential family:
+The shader reads the LitMAS material AO value (green channel of the MAS texture) and computes a view- and perceptual-roughness-aware specular visibility term. It applies that term only to reflection-probe and SSR contributions. It does not attenuate diffuse lighting or direct-light GGX highlights, and it does not rewrite the material's smoothness/roughness. Screen-space AO and material AO are handled separately: SLZ combines them with `min()`, so the patch uses the independent screen-space AO value and preserves the original `min(screenAO, materialAO)` result when strength is zero. At full strength it blends toward `min(screenAO, specularAO)`. Without the SSAO variant, the helper returns a correction factor so the final material-AO multiplier is replaced rather than counted twice.
 
-visibility = saturate(1 - exp2(-40 * luminance(bakedDiffuse)))
-
-That result is blended by BakedLightStrength. The material-AO term uses a view/roughness-dependent specular visibility approximation and is blended by MaterialAOStrength. The patch separates the material-AO component from screen-space AO before applying the new visibility term, avoiding a second application of the same material-AO factor. The combined occlusion factor is applied to reflection-probe and SSR specular contributions. Separately, `MinimumPerceptualRoughness` clamps the minimum perceptual roughness in LitMAS surface data, which broadens both direct-light GGX highlights and indirect reflections. A value of `0` preserves the material's authored smoothness; the default `0.35` caps effective smoothness at `0.65`. F8 disables this roughness adjustment along with the occlusion effect. This is a shader-wide setting for replaced LitMAS materials, not a trigger-guard-only mask. Existing horizon occlusion and the screen-space occlusion contribution are retained.
-
-This curve is a starting point based on SLZ's newer public rendering branch, not an in-game calibrated value. Lighting units, the actual M4 shader, and the shipped pipeline still need to be verified on the target installation.
+The implementation is shared by all five copied LitMAS shader variants, so every material using those supported shader families receives the same effect. It does not automatically rewrite unrelated shader families. This is an AO-based approximation, not ray-traced visibility or a substitute for correct per-part material authoring. Exposed surfaces retain their specular highlights; occluded directions are attenuated.
 
 ## Current verification status
 
