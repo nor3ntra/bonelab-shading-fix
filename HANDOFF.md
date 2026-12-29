@@ -1,106 +1,83 @@
-# BONELAB specular occlusion: handoff
+# BONELAB specular occlusion: current handoff
 
-Written 2026-12-29. Read this before doing any work in this repo.
+Last updated 2026-12-29.
 
 ## Goal
 
-The owner wants specular occlusion modded into BONELAB (Unity **2021.3.16f1**, per the owner).
-Symptom, from an in-headset screenshot: an M4 held in a dim room shows reflections on the gun
-(edges, rail, receiver, stock) that should not be there, because the surroundings should block them.
-The screenshot is from Virtual Desktop; the owner has an AMD GPU and a Quest headset
-(so assume PCVR / D3D11, not verified).
+Reduce reflection-probe and SSR highlights on objects in locally dark environments. The motivating example is an M4 held in a dim room, where the metal edges, rail, receiver, and stock appear too reflective for the local lighting.
 
-## Status
+Owner-provided environment notes:
+- BONELAB uses Unity 2021.3.16f1 (not independently checked against the installed executable).
+- Windows PCVR via Virtual Desktop.
+- AMD GPU and Quest headset.
+- The graphics API and render pipeline are not yet verified from the game process.
 
-Done:
-- Repo was empty at the start. This file is the first content.
-- Read Stress Level Zero's public rendering source (findings below).
+## Implemented in this repository
 
-Not done: no shader code, no mod code, nothing built, nothing tested in game.
+- src/Shaders/SpecularOcclusion.hlsl implements a baked-light curve and a view/roughness/material-AO specular visibility approximation.
+- scripts/prepare_unity_project.py downloads the pinned SLZ Custom-URP BONELAB revision, patches the normal and SSR lighting paths, and prepares a local Unity project.
+- UnityProject/Assets/BonelabSpecularOcclusion/Editor/BuildAssetBundle.cs builds the renamed LitMAS shader assets into a Windows AssetBundle and creates a common-keyword ShaderVariantCollection.
+- src/Mod/BonelabSpecularOcclusion.csproj targets net6.0 and references the user's generated MelonLoader IL2CPP assemblies.
+- src/Mod/BonelabSpecularOcclusionMod.cs loads the bundle, sets global shader controls, replaces matching SLZ/LitMAS material shaders, scans for later-created renderers, logs discovered shader names, and provides an F8 toggle.
+- scripts/build.ps1 performs source preparation, managed compilation, Unity AssetBundle building, and deployment.
 
-## Findings
+## Source revision and integration sites
 
-### Sources
-- https://github.com/StressLevelZero has 10 public repos. The relevant ones:
-  `Custom-URP`, `Custom-RenderPipelineCore`, `SLZ-Rendering`, `MarrowSDK`.
-- `Custom-URP` has 12 branches. Two matter:
-  - `Bonelab`: commit `f57d7bd`, 2023-01-20, URP package `8148.0.3-1`.
-  - `master`: commit `be8f55d`, 2024-09-25, package `8148.0.7-5`.
-- Which of these the shipped game was built from is **not verified**.
+The source patch uses StressLevelZero/Custom-URP commit:
 
-### Where the shaders are
-- `Bonelab` branch: `ModResources/SLZShaders~/LitMAS*.shader`,
-  lighting injected from `LitMASInclude/ShaderInjector/*Forward.hlsl`.
-- `master`: `Shaders/LitMAS/`.
-- Shared lighting: `ShaderLibrary/SLZLighting.hlsl` and `SLZLightingSSR.hlsl`.
-- Shader name of the main one: `SLZ/LitMAS/LitMAS Opaque`.
-  Whether the M4 uses it is **not verified**.
-- LitMAS texture packing: R = metallic, G = AO, B = smoothness.
+f57d7bd6b76259150c1074f45bf0356ceae1a413
 
-### Current behaviour, `Bonelab` branch
-- `SLZImageBasedSpecular` samples the reflection probe with occlusion `1.0`.
-- The only darkening of probe specular: SSAO (if enabled), a horizon term
-  (`SLZSpecularHorizonOcclusion`), and the material AO, multiplied over the whole
-  lit result at the end of `SLZPBRFragment`.
-- Nothing ties the probe's brightness to the local baked lighting.
-  This is the likely cause of the symptom.
+This is the BONELAB branch identified during the initial investigation. The actual revision used by the shipped game remains unverified.
 
-### Current behaviour, `master` branch
-SLZ added specular occlusion later, in both the plain and SSR paths:
+The patcher changes:
+- ShaderLibrary/SLZLighting.hlsl: SLZImageBasedSpecular and SLZPBRFragment.
+- ShaderLibrary/SLZLightingSSR.hlsl: SLZImageBasedSpecularSSR and SLZPBRFragmentSSR.
 
-```hlsl
-// SLZExtentions.hlsl
-real3 BakedLightingToSpecularOcclusion(real3 diffuse)
-{
-    return saturate(1.0 - exp2(diffuse * -40));
-}
-```
+The mod copies only LitMAS*.shader assets and their include trees into the generated Unity project's Assets folder. Third-party shader source is fetched at build time and is not committed into this repository. See THIRD_PARTY_NOTICES.md.
 
-- Used as `probe * BakedLightingToSpecularOcclusion(diffuse)`.
-- Also uses `GetSpecularOcclusionFromAmbientOcclusion(NoV, occlusion, roughness)`
-  (from `Custom-RenderPipelineCore/ShaderLibrary/CommonLighting.hlsl`).
-- Caveat (arithmetic, not tested in game): the curve only bites in near-black.
-  diffuse 0.02 gives 0.43, 0.05 gives 0.75, 0.1 gives 0.94.
-  A straight port may barely change a dim scene like the screenshot.
+## Build prerequisites
 
-### Conflict to resolve
-The owner earlier said BONELAB uses the built-in render pipeline, and a summary of the
-MarrowSDK ProjectSetup wiki page said the same. SLZ's source is a **URP fork**, and the
-owner now says "custom pipeline". Check the game's files before relying on either.
+Required on the owner's Windows PC:
+- BONELAB with MelonLoader installed.
+- One successful BONELAB launch after MelonLoader installation, so MelonLoader/Il2CppAssemblies exists.
+- Unity Editor 2021.3.16f1.
+- .NET 6 SDK, Python 3, Git, and PowerShell.
 
-## Proposed approach (not yet implemented)
+Build/deploy command from the repository root:
 
-### Occlusion term
-Multiply probe (and SSR fallback) specular by:
-1. Material AO term: `GetSpecularOcclusionFromAmbientOcclusion`.
-2. Probe normalisation: `saturate(lum(local SH/lightmap diffuse) / lum(probe at its blurriest mip))`,
-   with an adjustable strength. This darkens reflections when the object is much darker
-   than what the probe captured. Units need checking in game.
-3. Keep the existing horizon term.
+    .\scripts\build.ps1 -BonelabDir "D:\SteamLibrary\steamapps\common\BONELAB" -UnityEditorPath "C:\Program Files\Unity\Hub\Editor\2021.3.16f1\Editor\Unity.exe"
 
-### Delivery
-The game ships compiled shaders, so editing HLSL alone changes nothing. Planned route:
-1. Unity 2021.3.16f1 project with the SLZ URP package; patched copies of the LitMAS shaders.
-2. Editor script that builds them into an AssetBundle, with the needed keyword variants.
-3. MelonLoader mod (BONELAB is IL2CPP) that loads the bundle and swaps `material.shader`
-   by shader name, including on newly spawned objects.
+The game path and editor path must be changed to the actual local paths. The build script deploys:
+- Mods/BonelabSpecularOcclusion.dll
+- Mods/BonelabSpecularOcclusion/bonelab-specular-occlusion
 
-Fallback if rebuilt shaders do not match the shipped ones: patch the compiled D3D11
-shader bytecode. Much harder; not investigated.
+Build outputs remain under Build/.
 
-## To do
-- [ ] Confirm render pipeline, graphics API and the M4's shader name from the game
-      (the mod can log these).
-- [ ] Decide which SLZ branch matches the shipped shaders.
-- [ ] Write the patched lighting function and LitMAS changes.
-- [ ] Compile-check the HLSL.
-- [ ] Write the AssetBundle build script.
-- [ ] Write the MelonLoader mod (load, swap, strength setting, on/off toggle for comparison).
-- [ ] Build instructions for the owner.
-- [ ] Owner: build the bundle in Unity, build the DLL against their game's
-      `MelonLoader/Il2CppAssemblies`, test in headset.
+## Not yet verified
 
-## Constraints
-- The cloud workspace has no Unity Editor and no game files, so bundle building and
-  in-game testing have to happen on the owner's PC.
-- Check the license of SLZ / Unity files before committing copies of them here.
+The current tool environment does not have Unity Editor, the owner's BONELAB install, or the generated game assemblies. Therefore none of the following has been verified yet:
+- .NET build of the mod against the owner's actual MelonLoader/Il2CppAssemblies.
+- Unity import/compilation of the modified shader assets.
+- Windows AssetBundle build and runtime bundle load.
+- The shipped render pipeline and graphics API.
+- Whether the M4 uses SLZ/LitMAS/LitMAS Opaque or any other shader in the copied LitMAS set.
+- Whether the AssetBundle replacement shader compiles all required variants on the target installation.
+- In-headset image quality, performance, or F8 comparison.
+
+## First in-game validation run
+
+After build and launch, inspect MelonLoader/Logs:
+1. Confirm the logged Unity version and graphics API.
+2. Confirm the logged pipeline is a Scriptable Render Pipeline / URP rather than Built-in.
+3. Confirm the bundle loaded replacement LitMAS shaders and warmed the variants.
+4. Confirm at least one material is reported patched.
+5. If no material is patched, send the logged "Observed renderer shader" names. That identifies whether the M4 is using a different shader family.
+6. Compare F8 disabled/enabled in the same dim location. Capture the M4, then repeat in a bright room to catch over-occlusion.
+
+Do not infer successful operation solely from the DLL loading. A visible change to the M4 is the acceptance test.
+
+## Tuning notes
+
+The baked-light curve is based on the exponential family found in SLZ's newer public branch. It is an initial response curve, not a calibrated result. BakedLightStrength and MaterialAOStrength are user-configurable between 0 and 1. Existing horizon occlusion and SSAO remain intact.
+
+If the game uses a different Unity version, pipeline, or shader family, adjust the source strategy before attempting binary shader patching. Do not assume that changing HLSL alone changes shaders already compiled into the game.
