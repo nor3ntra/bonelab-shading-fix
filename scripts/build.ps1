@@ -55,7 +55,7 @@ Write-Host "[3/4] Compiling Windows shader AssetBundle in Unity 2021.3.16f1 (int
 # entitlement, which can fail even when the user's Hub Personal license is active.
 # Normal Editor mode uses the Hub-activated editor entitlement and still supports
 # -executeMethod and -quit; Unity opens its window while importing/building, then exits.
-& $UnityEditorPath -quit -projectPath $ProjectPath -executeMethod BonelabSpecularOcclusion.Editor.BuildAssetBundle.BuildWindows -logFile $UnityLog
+& $UnityEditorPath -quit -projectPath $ProjectPath -executeMethod BonelabSpecularOcclusionBuild.BuildWindows -logFile $UnityLog
 if ($LASTEXITCODE -ne 0) { throw "Unity AssetBundle build failed. Check $UnityLog" }
 
 $BundlePath = Join-Path $RepoRoot "Build\AssetBundles\Windows\bonelab-specular-occlusion"
