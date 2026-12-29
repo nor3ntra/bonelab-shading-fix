@@ -18,6 +18,7 @@ public class BonelabSpecularOcclusionBuild
         [MenuItem("BONELAB Specular Occlusion/Build Windows AssetBundle")]
         public static void BuildWindows()
         {
+            Debug.Log("BONELAB Specular Occlusion: AssetBundle build entry point invoked.");
             string[] shaderGuids = AssetDatabase.FindAssets("t:Shader", new[] { ShaderRoot });
             var shaderPaths = new List<string>();
             var shaders = new List<Shader>();
