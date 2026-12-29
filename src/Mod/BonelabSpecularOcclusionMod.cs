@@ -1,0 +1,226 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using MelonLoader;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+[assembly: MelonInfo(typeof(BonelabSpecularOcclusion.BonelabSpecularOcclusionMod),
+    "BONELAB Specular Occlusion", "0.2.0", "nor3ntra")]
+[assembly: MelonGame("Stress Level Zero", "BONELAB")]
+
+namespace BonelabSpecularOcclusion
+{
+    public sealed class BonelabSpecularOcclusionMod : MelonMod
+    {
+        private const string SourcePrefix = "SLZ/LitMAS/";
+        private const string ReplacementPrefix = "Bonelab/SpecularOcclusion/";
+        private const string BundleFileName = "bonelab-specular-occlusion";
+
+        private readonly Dictionary<string, Shader> _replacementShaders =
+            new Dictionary<string, Shader>(StringComparer.Ordinal);
+        private readonly HashSet<string> _observedShaderNames =
+            new HashSet<string>(StringComparer.Ordinal);
+
+        private AssetBundle _bundle;
+        private MelonPreferences_Entry<bool> _enabled;
+        private MelonPreferences_Entry<float> _strength;
+        private MelonPreferences_Entry<float> _aoStrength;
+        private MelonPreferences_Entry<float> _scanInterval;
+        private MelonPreferences_Entry<string> _toggleKeyName;
+
+        private KeyCode _toggleKey = KeyCode.F8;
+        private float _nextScanTime;
+        private bool _loggedNoMatch;
+        private int _replacedMaterialCount;
+
+        public override void OnInitializeMelon()
+        {
+            try
+            {
+                CreatePreferences();
+                LoadShaderBundle();
+
+                SceneManager.sceneLoaded += OnSceneLoaded;
+                ApplyGlobalSettings();
+
+                LoggerInstance.Msg("Unity: " + Application.unityVersion);
+                LoggerInstance.Msg("Graphics API: " + SystemInfo.graphicsDeviceType);
+                var pipeline = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
+                LoggerInstance.Msg("Render pipeline: " +
+                    (pipeline == null ? "Built-in / not exposed as an SRP asset" : pipeline.GetType().FullName));
+
+                if (_replacementShaders.Count == 0)
+                    LoggerInstance.Warning("The shader bundle loaded but contained no replacement shaders.");
+
+                _nextScanTime = Time.unscaledTime + 1.0f;
+                LoggerInstance.Msg("Initialised. F8 toggles the effect; preferences are in MelonPreferences.cfg.");
+            }
+            catch (Exception ex)
+            {
+                LoggerInstance.Error("Initialisation failed: " + ex);
+            }
+        }
+
+        public override void OnDeinitializeMelon()
+        {
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            Shader.SetGlobalFloat("_BonelabSpecularOcclusionEnabled", 0.0f);
+            if (_bundle != null)
+            {
+                _bundle.Unload(false);
+                _bundle = null;
+            }
+        }
+
+        public override void OnUpdate()
+        {
+            if (_toggleKey != KeyCode.None && Input.GetKeyDown(_toggleKey))
+            {
+                _enabled.Value = !_enabled.Value;
+                ApplyGlobalSettings();
+                LoggerInstance.Msg("Specular occlusion " + (_enabled.Value ? "enabled" : "disabled") + ".");
+            }
+
+            if (_bundle == null || _replacementShaders.Count == 0)
+                return;
+
+            if (Time.unscaledTime >= _nextScanTime)
+            {
+                ScanLoadedRenderers();
+                _nextScanTime = Time.unscaledTime + Mathf.Clamp(_scanInterval.Value, 0.5f, 15.0f);
+            }
+        }
+
+        private void CreatePreferences()
+        {
+            var category = MelonPreferences.CreateCategory("BonelabSpecularOcclusion");
+            _enabled = category.CreateEntry("Enabled", true);
+            _strength = category.CreateEntry("BakedLightStrength", 1.0f);
+            _aoStrength = category.CreateEntry("MaterialAOStrength", 1.0f);
+            _scanInterval = category.CreateEntry("RendererScanIntervalSeconds", 2.0f);
+            _toggleKeyName = category.CreateEntry("ToggleKey", "F8");
+
+            if (!Enum.TryParse(_toggleKeyName.Value, true, out _toggleKey))
+            {
+                _toggleKey = KeyCode.F8;
+                LoggerInstance.Warning("Invalid ToggleKey preference; using F8.");
+            }
+
+            _strength.Value = Mathf.Clamp01(_strength.Value);
+            _aoStrength.Value = Mathf.Clamp01(_aoStrength.Value);
+            _scanInterval.Value = Mathf.Clamp(_scanInterval.Value, 0.5f, 15.0f);
+        }
+
+        private void LoadShaderBundle()
+        {
+            string modDirectory = Path.Combine(MelonEnvironment.ModsDirectory, "BonelabSpecularOcclusion");
+            string bundlePath = Path.Combine(modDirectory, BundleFileName);
+            if (!File.Exists(bundlePath))
+            {
+                LoggerInstance.Error("Shader AssetBundle not found: " + bundlePath);
+                LoggerInstance.Error("Run scripts/build.ps1 to build and deploy the shader bundle.");
+                return;
+            }
+
+            _bundle = AssetBundle.LoadFromFile(bundlePath);
+            if (_bundle == null)
+            {
+                LoggerInstance.Error("Unity failed to load the shader AssetBundle: " + bundlePath);
+                return;
+            }
+
+            var shaders = _bundle.LoadAllAssets<Shader>();
+            for (int i = 0; i < shaders.Length; i++)
+            {
+                Shader shader = shaders[i];
+                if (shader == null)
+                    continue;
+
+                if (shader.name.StartsWith(ReplacementPrefix, StringComparison.Ordinal))
+                    _replacementShaders[shader.name] = shader;
+            }
+
+            LoggerInstance.Msg("Loaded " + _replacementShaders.Count + " patched LitMAS shader(s) from the AssetBundle.");
+        }
+
+        private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            _loggedNoMatch = false;
+            _nextScanTime = 0.0f;
+            LoggerInstance.Msg("Scene loaded: " + scene.name + "; scanning for LitMAS renderers.");
+        }
+
+        private void ApplyGlobalSettings()
+        {
+            Shader.SetGlobalFloat("_BonelabSpecularOcclusionEnabled", _enabled != null && _enabled.Value ? 1.0f : 0.0f);
+            Shader.SetGlobalFloat("_BonelabSpecularOcclusionStrength", _strength == null ? 1.0f : Mathf.Clamp01(_strength.Value));
+            Shader.SetGlobalFloat("_BonelabSpecularOcclusionAOStrength", _aoStrength == null ? 1.0f : Mathf.Clamp01(_aoStrength.Value));
+        }
+
+        private void ScanLoadedRenderers()
+        {
+            var renderers = UnityEngine.Object.FindObjectsOfType<Renderer>();
+            int scanned = 0;
+            int replacementsThisPass = 0;
+
+            for (int rendererIndex = 0; rendererIndex < renderers.Length; rendererIndex++)
+            {
+                Renderer renderer = renderers[rendererIndex];
+                if (renderer == null)
+                    continue;
+
+                scanned++;
+                var materials = renderer.sharedMaterials;
+                bool rendererChanged = false;
+
+                for (int materialIndex = 0; materialIndex < materials.Length; materialIndex++)
+                {
+                    Material material = materials[materialIndex];
+                    if (material == null || material.shader == null)
+                        continue;
+
+                    string currentName = material.shader.name;
+                    _observedShaderNames.Add(currentName);
+
+                    if (!currentName.StartsWith(SourcePrefix, StringComparison.Ordinal))
+                        continue;
+
+                    string replacementName = ReplacementPrefix + currentName.Substring(SourcePrefix.Length);
+                    if (!_replacementShaders.TryGetValue(replacementName, out Shader replacement))
+                        continue;
+
+                    material.shader = replacement;
+                    rendererChanged = true;
+                    replacementsThisPass++;
+                    _replacedMaterialCount++;
+                }
+
+                if (rendererChanged)
+                    renderer.sharedMaterials = materials;
+            }
+
+            if (replacementsThisPass > 0)
+            {
+                LoggerInstance.Msg("Patched " + replacementsThisPass + " material(s) this scan; total replacements: " +
+                    _replacedMaterialCount + "; renderers scanned: " + scanned + ".");
+            }
+            else if (!_loggedNoMatch)
+            {
+                _loggedNoMatch = true;
+                LoggerInstance.Warning("No SLZ/LitMAS materials were replaced yet. The target object may use another shader, " +
+                    "or this BONELAB build may not use the pinned LitMAS source.");
+                int shown = 0;
+                foreach (string shaderName in _observedShaderNames)
+                {
+                    LoggerInstance.Msg("Observed renderer shader: " + shaderName);
+                    if (++shown >= 60)
+                    {
+                        LoggerInstance.Msg("Additional shader names omitted from this diagnostic.");
+                        break;
+                    }
+                }
+            }
+        }
+    }
+}
