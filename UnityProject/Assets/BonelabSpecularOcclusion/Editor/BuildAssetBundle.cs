@@ -37,7 +37,9 @@ namespace BonelabSpecularOcclusion.Editor
 
             string variantCollectionPath =
                 "Assets/BonelabSpecularOcclusion/Generated/BonelabSpecularOcclusion.shadervariants";
-            Directory.CreateDirectory(Path.GetDirectoryName(variantCollectionPath));
+            string variantDirectory = Path.Combine(
+                Application.dataPath, "BonelabSpecularOcclusion/Generated");
+            Directory.CreateDirectory(variantDirectory);
             var variants = new ShaderVariantCollection();
             string[][] keywordSets =
             {
