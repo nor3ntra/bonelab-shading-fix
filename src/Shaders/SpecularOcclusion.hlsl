@@ -6,10 +6,22 @@
 float _BonelabSpecularOcclusionEnabled;
 float _BonelabSpecularOcclusionStrength;
 float _BonelabSpecularOcclusionAOStrength;
+float _BonelabSpecularRoughnessFloor;
 
 float SLZBonelabLuminance(float3 linearRgb)
 {
     return dot(max(linearRgb, 0.0), float3(0.2126, 0.7152, 0.0722));
+}
+
+// LitMAS stores perceptual smoothness in the MAS texture's blue channel.
+// Raising the minimum perceptual roughness broadens both direct-light and
+// environment highlights. F8/master disable restores the original material.
+float SLZBonelabAdjustPerceptualRoughness(float smoothness)
+{
+    float originalRoughness = 1.0 - saturate(smoothness);
+    float roughnessFloor = saturate(_BonelabSpecularRoughnessFloor);
+    float enabled = saturate(_BonelabSpecularOcclusionEnabled);
+    return lerp(originalRoughness, max(originalRoughness, roughnessFloor), enabled);
 }
 
 // Call only for indirect probe/SSR specular. bakedDiffuse must be the local
