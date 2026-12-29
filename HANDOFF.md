@@ -47,7 +47,7 @@ Build/deploy command from the repository root:
 
     .\scripts\build.ps1 -UnityEditorPath "C:\Program Files\Unity\Hub\Editor\2021.3.16f1\Editor\Unity.exe"
 
-The build script defaults to the Meta Horizon Link library at C:\Program Files\Meta\Software and searches underneath it for BONELAB.exe. If your Meta library is in a different location, pass that library location with -BonelabDir, or pass the exact game folder containing BONELAB.exe. The Unity Editor path must still match your local installation. The build script deploys:
+The build script defaults directly to the reported game folder at `C:\Program Files\Meta Horizon\Software\Software\stress-level-zero-inc-bonelab` and checks it for `BONELAB.exe`. If the game is installed elsewhere, pass the exact game folder containing `BONELAB.exe`, or a Meta library root, with `-BonelabDir`. The Unity Editor path must still match your local installation. The build script deploys:
 - Mods/BonelabSpecularOcclusion.dll
 - Mods/BonelabSpecularOcclusion/bonelab-specular-occlusion
 
