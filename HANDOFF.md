@@ -4,7 +4,7 @@ Last updated 2026-12-29.
 
 ## Goal
 
-Reduce reflection-probe and SSR highlights on objects in locally dark environments. The motivating example is an M4 held in a dim room, where the metal edges, rail, receiver, and stock appear too reflective for the local lighting.
+Attenuate environment-probe and SSR reflections where material/screen AO indicates occluded directions, while retaining direct-light highlights and authored material roughness. The motivating example is an M4 whose shaded creases and cavities should not reflect like fully exposed surfaces. This AO-based effect is not a generic darkness multiplier.
 
 Owner-provided environment notes:
 - BONELAB uses Unity 2021.3.16f1 (not independently checked against the installed executable).
