@@ -22,7 +22,7 @@ You need:
 1. BONELAB for Windows with MelonLoader installed.
 2. Launch BONELAB once after installing MelonLoader so MelonLoader/Il2CppAssemblies is generated.
 3. Unity Editor 2021.3.16f1 installed.
-4. .NET 6 SDK, Python 3, and Git available on PATH.
+4. .NET 6 SDK, Python 3.10 or newer, and Git available on PATH.
 5. A Windows PowerShell session.
 
 The Unity version above follows the owner's handoff note. Confirm it matches the installed game build before compiling. A mismatched Unity shader compiler/package revision can produce a bundle that loads but renders incorrectly.
@@ -82,7 +82,7 @@ The local baked diffuse level is reduced to a scalar luminance and fed through t
 
 visibility = saturate(1 - exp2(-40 * luminance(bakedDiffuse)))
 
-That result is blended by BakedLightStrength. The material AO term uses a view/roughness-dependent specular visibility approximation and is blended by MaterialAOStrength. The combined factor is applied only to the reflection-probe and SSR specular contributions; diffuse lighting and emission are not modified by the new term. Existing horizon occlusion and the game's existing SSAO handling are retained.
+That result is blended by BakedLightStrength. The material-AO term uses a view/roughness-dependent specular visibility approximation and is blended by MaterialAOStrength. The patch separates the material-AO component from screen-space AO before applying the new visibility term, avoiding a second application of the same material-AO factor. The combined factor is applied only to reflection-probe and SSR specular contributions; diffuse lighting and emission are not modified by the new term. Existing horizon occlusion and the screen-space occlusion contribution are retained.
 
 This curve is a starting point based on SLZ's newer public rendering branch, not an in-game calibrated value. Lighting units, the actual M4 shader, and the shipped pipeline still need to be verified on the target installation.
 
