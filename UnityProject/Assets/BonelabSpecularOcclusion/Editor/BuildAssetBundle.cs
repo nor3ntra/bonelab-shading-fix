@@ -6,10 +6,11 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace BonelabSpecularOcclusion.Editor
+// Keep the command-line entry point in the global namespace. Unity 2021.3's
+// -executeMethod discovery can fail to resolve namespaced Editor types in some
+// project/assembly layouts even when the source file is under an Editor folder.
+public class BonelabSpecularOcclusionBuild
 {
-    public static class BuildAssetBundle
-    {
         private const string ShaderRoot = "Assets/BonelabSpecularOcclusion/SLZShaders";
         private const string BundleName = "bonelab-specular-occlusion";
         private const string ReplacementPrefix = "Bonelab/SpecularOcclusion/";
@@ -120,5 +121,4 @@ namespace BonelabSpecularOcclusion.Editor
             Debug.Log("BONELAB Specular Occlusion: built " + shaders.Count +
                 " shader(s) into " + bundlePath);
         }
-    }
 }
