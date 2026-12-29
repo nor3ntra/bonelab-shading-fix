@@ -44,7 +44,7 @@ The script performs these steps:
 2. Patches ShaderLibrary/SLZLighting.hlsl and ShaderLibrary/SLZLightingSSR.hlsl. The patcher fails if the expected upstream integration points are missing or ambiguous.
 3. Copies the LitMAS shader source and required include trees into the generated Unity project, renaming the shader assets while preserving their material property layouts.
 4. Builds the IL2CPP MelonLoader DLL against the assemblies generated in the BONELAB installation.
-5. Uses Unity to build a Windows AssetBundle.
+5. Opens Unity Editor normally (not `-batchmode`) to build a Windows AssetBundle. This uses the Hub-activated Editor license rather than requesting the separate headless entitlement; the Editor window opens during the build and closes when the build method finishes.
 6. Deploys the DLL, AssetBundle, and third-party notices into the game's Mods folder.
 
 Build outputs are also left in Build/Mod and Build/AssetBundles/Windows.
