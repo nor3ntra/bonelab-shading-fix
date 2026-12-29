@@ -195,7 +195,6 @@ namespace BonelabSpecularOcclusion
         {
             Shader.SetGlobalFloat("_BonelabSpecularOcclusionEnabled", _enabled != null && _enabled.Value ? 1.0f : 0.0f);
             Shader.SetGlobalFloat("_BonelabSpecularOcclusionStrength", _strength == null ? 1.0f : Mathf.Clamp01(_strength.Value));
-            Shader.SetGlobalFloat("_BonelabSpecularOcclusionStrength", _strength == null ? 1.0f : Mathf.Clamp01(_strength.Value));
         }
 
         private void ScanLoadedRenderers()
