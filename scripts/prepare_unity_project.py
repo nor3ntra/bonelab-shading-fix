@@ -71,13 +71,13 @@ def patch_lighting() -> None:
     replace_once(
         lighting,
         "void SLZImageBasedSpecular(inout real3 specular, half3 reflectionDir, const SLZFragData fragData, const SLZSurfData surfData, half indSSAO)",
-        "void SLZImageBasedSpecular(inout real3 specular, half3 reflectionDir, const SLZFragData fragData, const SLZSurfData surfData, half indSSAO, real3 bakedDiffuse)",
+        "void SLZImageBasedSpecular(inout real3 specular, half3 reflectionDir, const SLZFragData fragData, const SLZSurfData surfData, half indSSAO, real3 bakedDiffuse, real materialAO)",
         "standard probe function signature",
     )
     replace_once(
         lighting,
         "real3 reflectionProbe = GlossyEnvironmentReflection(reflectionDir, fragData.position, surfData.perceptualRoughness, 1.0h);",
-        "real3 reflectionProbe = GlossyEnvironmentReflection(reflectionDir, fragData.position, surfData.perceptualRoughness, 1.0h);\n    reflectionProbe *= SLZBonelabSpecularOcclusion(fragData.NoV, surfData.occlusion, surfData.perceptualRoughness, bakedDiffuse);",
+        "real3 reflectionProbe = GlossyEnvironmentReflection(reflectionDir, fragData.position, surfData.perceptualRoughness, 1.0h);\n    reflectionProbe *= SLZBonelabSpecularOcclusion(fragData.NoV, materialAO, surfData.perceptualRoughness, bakedDiffuse);",
         "standard probe occlusion",
     )
     replace_once(
@@ -89,20 +89,33 @@ def patch_lighting() -> None:
     replace_once(
         lighting,
         "SLZImageBasedSpecular(specular, reflectionDir, fragData, surfData, ao.indirectAmbientOcclusion);",
-        "SLZImageBasedSpecular(specular, reflectionDir, fragData, surfData, ao.indirectAmbientOcclusion, specularOcclusionDiffuse);",
+        "SLZImageBasedSpecular(specular, reflectionDir, fragData, surfData, indirectSpecularAO, specularOcclusionDiffuse, materialAOForSpecular);",
         "standard probe call",
+    )
+
+    replace_once(
+        lighting,
+        "real3 SLZPBRFragment(SLZFragData fragData, SLZSurfData surfData)\\n{\\n    real3 diffuse",
+        "real3 SLZPBRFragment(SLZFragData fragData, SLZSurfData surfData)\\n{\\n    real materialAOForSpecular = surfData.occlusion;\\n    real3 diffuse",
+        "capture material AO before SSAO setup",
+    )
+    replace_once(
+        lighting,
+        "        ao.directAmbientOcclusion = 1.0h;\\n    #endif\\n    \\n       \\n    #if defined(LIGHTMAP_ON)",
+        "        ao.directAmbientOcclusion = 1.0h;\\n    #endif\\n\\n    real indirectSpecularAO = ao.indirectAmbientOcclusion;\\n    #if defined(_SCREEN_SPACE_OCCLUSION)\\n        indirectSpecularAO = min(indirectSpecularAO / max(materialAOForSpecular, 1e-4), 1.0);\\n    #endif\\n    \\n    #if defined(LIGHTMAP_ON)",
+        "separate screen AO from material AO for standard specular",
     )
 
     replace_once(
         ssr,
         "void SLZImageBasedSpecularSSR(inout real3 specular, inout real3 SSRColor, inout real SSRLerp, half3 reflectionDir, const SLZFragData fragData, const SLZSurfData surfData, SSRExtraData ssrExtra, half indSSAO)",
-        "void SLZImageBasedSpecularSSR(inout real3 specular, inout real3 SSRColor, inout real SSRLerp, half3 reflectionDir, const SLZFragData fragData, const SLZSurfData surfData, SSRExtraData ssrExtra, half indSSAO, real3 bakedDiffuse)",
+        "void SLZImageBasedSpecularSSR(inout real3 specular, inout real3 SSRColor, inout real SSRLerp, half3 reflectionDir, const SLZFragData fragData, const SLZSurfData surfData, SSRExtraData ssrExtra, half indSSAO, real3 bakedDiffuse, real materialAO)",
         "SSR probe function signature",
     )
     replace_once(
         ssr,
         "#endif\n\n    real surfaceReduction = 1.0h / (surfData.roughness * surfData.roughness + 1.0h);",
-        "#endif\n\n    real specularOcclusion = SLZBonelabSpecularOcclusion(fragData.NoV, surfData.occlusion, surfData.perceptualRoughness, bakedDiffuse);\n    reflectionProbe *= specularOcclusion;\n    SSRColor.rgb *= specularOcclusion;\n\n    real surfaceReduction = 1.0h / (surfData.roughness * surfData.roughness + 1.0h);",
+        "#endif\n\n    real specularOcclusion = SLZBonelabSpecularOcclusion(fragData.NoV, materialAO, surfData.perceptualRoughness, bakedDiffuse);\n    reflectionProbe *= specularOcclusion;\n    SSRColor.rgb *= specularOcclusion;\n\n    real surfaceReduction = 1.0h / (surfData.roughness * surfData.roughness + 1.0h);",
         "SSR probe and screen-space reflection occlusion",
     )
     replace_once(
@@ -114,8 +127,21 @@ def patch_lighting() -> None:
     replace_once(
         ssr,
         "SLZImageBasedSpecularSSR(specular, SSR, SSRLerp, reflectionDir, fragData, surfData, ssrExtra, ao.indirectAmbientOcclusion);",
-        "SLZImageBasedSpecularSSR(specular, SSR, SSRLerp, reflectionDir, fragData, surfData, ssrExtra, ao.indirectAmbientOcclusion, specularOcclusionDiffuse);",
+        "SLZImageBasedSpecularSSR(specular, SSR, SSRLerp, reflectionDir, fragData, surfData, ssrExtra, indirectSpecularAO, specularOcclusionDiffuse, materialAOForSpecular);",
         "SSR probe call",
+    )
+
+    replace_once(
+        ssr,
+        "real3 SLZPBRFragmentSSR(SLZFragData fragData, SLZSurfData surfData, SSRExtraData ssrExtra)\\n{\\n    real3 diffuse",
+        "real3 SLZPBRFragmentSSR(SLZFragData fragData, SLZSurfData surfData, SSRExtraData ssrExtra)\\n{\\n    real materialAOForSpecular = surfData.occlusion;\\n    real3 diffuse",
+        "capture material AO before SSR AO setup",
+    )
+    replace_once(
+        ssr,
+        "    ao.directAmbientOcclusion = 1.0h;\\n#endif\\n\\n#if defined(LIGHTMAP_ON)",
+        "    ao.directAmbientOcclusion = 1.0h;\\n#endif\\n\\nreal indirectSpecularAO = ao.indirectAmbientOcclusion;\\n#if defined(_SCREEN_SPACE_OCCLUSION)\\n    indirectSpecularAO = min(indirectSpecularAO / max(materialAOForSpecular, 1e-4), 1.0);\\n#endif\\n\\n#if defined(LIGHTMAP_ON)",
+        "separate screen AO from material AO for SSR specular",
     )
 
 
