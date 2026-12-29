@@ -22,15 +22,15 @@ if (-not (Test-Path (Join-Path $BonelabDir "BONELAB.exe"))) {
     }
 
     Write-Host "Searching Meta library for BONELAB.exe: $BonelabDir"
-    $matches = @(Get-ChildItem -Path $BonelabDir -Filter "BONELAB.exe" -File -Recurse -ErrorAction SilentlyContinue)
-    if ($matches.Count -eq 0) {
+    $gameExecutables = @(Get-ChildItem -Path $BonelabDir -Filter "BONELAB.exe" -File -Recurse -ErrorAction SilentlyContinue)
+    if ($gameExecutables.Count -eq 0) {
         throw "BONELAB.exe was not found under '$BonelabDir'. Pass the exact BONELAB game folder (the folder containing BONELAB.exe) with -BonelabDir."
     }
-    if ($matches.Count -gt 1) {
-        $found = ($matches | ForEach-Object { $_.DirectoryName }) -join [Environment]::NewLine
+    if ($gameExecutables.Count -gt 1) {
+        $found = ($gameExecutables | ForEach-Object { $_.DirectoryName }) -join [Environment]::NewLine
         throw "Multiple BONELAB.exe files were found. Pass the exact game folder using -BonelabDir: " + [Environment]::NewLine + $found
     }
-    $BonelabDir = $matches[0].DirectoryName
+    $BonelabDir = $gameExecutables[0].DirectoryName
 }
 
 $BonelabDir = (Resolve-Path $BonelabDir).Path
