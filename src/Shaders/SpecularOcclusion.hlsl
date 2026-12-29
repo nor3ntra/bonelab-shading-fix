@@ -38,6 +38,13 @@ float SLZBonelabSpecularOcclusion(
     float exponent = exp2(-16.0 * saturate(perceptualRoughness) - 1.0);
     float aoVisibility = saturate(
         pow(max(saturate(noV) + ao, 1e-4), exponent) - 1.0 + ao);
+    // When screen-space AO is disabled, SLZ multiplies the final lit result
+    // by surfData.occlusion after this function returns. Divide that existing
+    // material-AO factor out here so the new specular visibility replaces,
+    // rather than stacks on top of, the old uniform specular AO multiplier.
+    // When screen-space AO is enabled, SLZ resets surfData.occlusion to 1 and
+    // passes material AO through indSSAO, so this compensation is neutral.
+    aoVisibility = min(1.0, aoVisibility / max(ao, 1e-4));
     aoVisibility = lerp(1.0, aoVisibility,
         saturate(_BonelabSpecularOcclusionAOStrength));
 
