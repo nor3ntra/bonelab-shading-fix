@@ -41,7 +41,7 @@ Required on the owner's Windows PC:
 - BONELAB with MelonLoader installed.
 - One successful BONELAB launch after MelonLoader installation, so MelonLoader/Il2CppAssemblies exists.
 - Unity Editor 2021.3.16f1.
-- .NET 6 SDK, Python 3, Git, and PowerShell.
+- .NET 6 SDK, Python 3.10 or newer, Git, and PowerShell.
 
 Build/deploy command from the repository root:
 
@@ -78,6 +78,6 @@ Do not infer successful operation solely from the DLL loading. A visible change 
 
 ## Tuning notes
 
-The baked-light curve is based on the exponential family found in SLZ's newer public branch. It is an initial response curve, not a calibrated result. BakedLightStrength and MaterialAOStrength are user-configurable between 0 and 1. Existing horizon occlusion and SSAO remain intact.
+The baked-light curve is based on the exponential family found in SLZ's newer public branch. It is an initial response curve, not a calibrated result. BakedLightStrength and MaterialAOStrength are user-configurable between 0 and 1. The patch separates material AO from screen-space AO before applying the new specular visibility, so material AO is not intentionally stacked twice. Existing horizon occlusion and screen-space occlusion remain intact.
 
 If the game uses a different Unity version, pipeline, or shader family, adjust the source strategy before attempting binary shader patching. Do not assume that changing HLSL alone changes shaders already compiled into the game.
