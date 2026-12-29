@@ -1,56 +1,63 @@
-# Shader integration design
+# Shader design and integration
 
-## Current prototype
+## Runtime path
 
-`src/Shaders/SpecularOcclusion.hlsl` contains standalone math only. It is
-not yet wired into LitMAS and is not a drop-in patch for the shipped game.
+The Unity preparation script pins Stress Level Zero's Custom-URP BONELAB branch commit f57d7bd6b76259150c1074f45bf0356ceae1a413. It does not vendor third-party shader source into this repository. The source is fetched into External/Custom-URP when the project is prepared.
 
-The function is intended to multiply only the reflection-probe (and SSR
-fallback, if present) specular contribution. It must not darken diffuse
-lighting or emission. The existing horizon-occlusion term should remain active.
+The patcher modifies two shared lighting files:
 
-## Inputs and units
+- ShaderLibrary/SLZLighting.hlsl: standard reflection-probe specular.
+- ShaderLibrary/SLZLightingSSR.hlsl: SSR blend and reflection-probe fallback.
 
-| Input | Meaning | Required convention |
-| --- | --- | --- |
-| `noV` | Surface normal/view cosine | Saturated [0, 1] |
-| `materialAO` | Ambient/material visibility | 1 = unoccluded |
-| `roughness` | Perceptual roughness | [0, 1] |
-| `localDiffuse` | Local baked/SH diffuse estimate | Linear RGB |
-| `probeDiffuse` | Broad ambient level represented by the probe | Linear RGB, same exposure/units as localDiffuse |
-| `bakedLightStrength` | Strength of baked-light normalisation | 0 disables it |
-| `aoStrength` | Strength of AO-based specular occlusion | 0 disables it |
+The LitMAS shader assets are copied from ModResources/SLZShaders~/LitMAS*.shader into the generated Unity project's Assets tree. Their shader names change from SLZ/LitMAS/... to Bonelab/SpecularOcclusion/..., but their material properties and forward-pass includes are retained. The shared URP lighting library is patched, so all copied LitMAS shader variants that use the common SLZ lighting functions inherit the fix.
 
-The baked-light ratio is only meaningful when local and probe lighting use
-compatible units and exposure. The game-side integration must verify this
-before enabling the term by default. In particular, do not feed gamma-space
-colour or a tone-mapped screen colour into either input.
+## Occlusion math
 
-## Integration point
+The helper is src/Shaders/SpecularOcclusion.hlsl. It takes the local baked diffuse contribution captured after lightmap/SH evaluation but before real-time direct lighting is added.
 
-1. Identify the exact shader used by the target M4 renderer at runtime.
-2. Confirm that the shader is the BONELAB-era LitMAS variant and that the
-   matching URP source branch is correct.
-3. Locate the reflection-probe specular term and the SSR fallback path.
-4. Apply `BonelabGetSpecularOcclusion` to those specular terms only.
-5. Keep the existing horizon term and final material AO behaviour intact.
-6. Compile every required keyword variant in Unity 2021.3.16f1 and compare
-   with the unmodified shader in headset.
+Baked-light visibility:
 
-## Why not blindly copy the newer SLZ implementation?
+    localLevel = luminance(max(bakedDiffuse, 0))
+    bakedVisibility = saturate(1 - exp2(-40 * localLevel))
+    bakedVisibility = lerp(1, bakedVisibility, BakedLightStrength)
 
-The newer branch's baked-light curve is a useful reference, but its response
-is weak outside near-black diffuse values. This prototype exposes a separate
-strength control and uses a local/probe ratio instead. This is an experiment,
-not a claim that the ratio is calibrated for BONELAB; in-game lighting units
-must be checked first.
+Material-AO specular visibility:
 
-## Validation cases
+    exponent = exp2(-16 * perceptualRoughness - 1)
+    aoVisibility = saturate(pow(max(saturate(NoV) + AO, 1e-4), exponent) - 1 + AO)
+    aoVisibility = lerp(1, aoVisibility, MaterialAOStrength)
 
-- Strengths 0, 0.5, 1, and 2 in a dim room and a bright room.
-- Material AO at 0, 0.5, and 1.
-- Roughness at 0.05, 0.5, and 1.
-- Probe estimate near zero (must remain finite).
-- Emissive LitMAS material (emission must not be darkened).
-- SSR enabled and disabled.
-- A non-LitMAS shader (must remain untouched).
+The result is blended against 1 by the master enable scalar and multiplies only the environment-probe contribution. In the SSR path, it multiplies both the SSR contribution and the probe contribution that remains as the SSR fallback. It does not modify diffuse lighting or emission. The existing horizon-occlusion function remains in place.
+
+The baked-light curve is the same exponential family used in SLZ's newer public rendering code. It is intentionally exposed as a blend strength because the lighting units in the shipping game have not been measured. Do not claim that its response has been calibrated to the M4 screenshot until it has been tested in-game.
+
+## Shader global controls
+
+The MelonLoader mod sets these global shader values:
+
+- _BonelabSpecularOcclusionEnabled
+- _BonelabSpecularOcclusionStrength
+- _BonelabSpecularOcclusionAOStrength
+
+When the mod is absent, these global values default to zero and the new function returns 1, preserving original shader output.
+
+## Material replacement
+
+The mod loads the Windows AssetBundle from Mods/BonelabSpecularOcclusion/bonelab-specular-occlusion. It creates a replacement dictionary from the loaded shader names. For any renderer material whose shader name begins with SLZ/LitMAS/, it looks for the matching Bonelab/SpecularOcclusion/ shader and assigns it to the material. Because the replacement assets preserve shader properties, existing material textures and scalar values are retained.
+
+The mod rescans active renderers periodically so materials created after initial scene load can also be replaced. This is a pragmatic discovery mechanism; it is not yet proven optimal for large scenes. The scan interval is configurable.
+
+## Unity build
+
+The project uses Unity 2021.3.16f1 and the pinned SLZ URP source. The AssetBundle builder gathers the renamed LitMAS shaders and a ShaderVariantCollection containing common forward, lightmap, SSAO, SSR, and detail keyword variants. It writes a Windows standalone AssetBundle.
+
+If the shader variant collection cannot be warmed at runtime, Unity compiles required variants on demand. A first-use hitch is possible.
+
+## Known risks / validation required
+
+1. The installed game's render pipeline must be confirmed. The copied shaders declare the Universal Render Pipeline and will not be suitable for a built-in-render-pipeline game.
+2. The M4 must actually use one of the SLZ/LitMAS shaders. The mod logs the shader names it observes if no replacement occurs.
+3. The target game's Unity version and the editor version must match. The owner's handoff specifies 2021.3.16f1; verify against the installed build.
+4. Probe and baked-light values are assumed to be in compatible linear rendering units for the selected curve. This assumption needs headset tuning.
+5. The code must be compiled against the owner's MelonLoader Il2CppAssemblies and run against the installed Windows game.
+6. The effect must be compared with F8 on and off in the same dim and bright scenes, with SSR and SSAO configurations checked separately.
