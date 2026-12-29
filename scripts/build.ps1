@@ -1,5 +1,5 @@
 param(
-    [string]$BonelabDir = (Join-Path $env:ProgramFiles "Meta\Software"),
+    [string]$BonelabDir = "C:\Program Files\Meta Horizon\Software\Software\stress-level-zero-inc-bonelab",
 
     [Parameter(Mandatory = $true)]
     [string]$UnityEditorPath,
@@ -13,9 +13,9 @@ $ProjectPath = Join-Path $RepoRoot "UnityProject"
 $ModProject = Join-Path $RepoRoot "src\Mod\BonelabSpecularOcclusion.csproj"
 $UnityLog = Join-Path $RepoRoot "Build\unity-build.log"
 
-# Meta's default PC app library is under Program Files\Meta\Software.
-# BONELAB.exe is inside a game-specific folder beneath that library.
-# Custom Meta library locations can be passed with -BonelabDir.
+# Default to the BONELAB game directory reported for this installation.
+# If the game is installed elsewhere, pass its folder (the one containing BONELAB.exe)
+# or a Meta library root with -BonelabDir.
 if (-not (Test-Path (Join-Path $BonelabDir "BONELAB.exe"))) {
     if (-not (Test-Path $BonelabDir)) {
         throw "Meta library location not found: $BonelabDir. Pass the library location configured in Meta Horizon Link > Settings > General > Library Locations."
