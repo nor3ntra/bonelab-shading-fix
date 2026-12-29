@@ -43,7 +43,7 @@ The script performs these steps:
 3. Copies the LitMAS shader source and required include trees into the generated Unity project, renaming the shader assets while preserving their material property layouts.
 4. Builds the IL2CPP MelonLoader DLL against the assemblies generated in the BONELAB installation.
 5. Uses Unity to build a Windows AssetBundle.
-6. Deploys the DLL and AssetBundle into the game's Mods folder.
+6. Deploys the DLL, AssetBundle, and third-party notices into the game's Mods folder.
 
 Build outputs are also left in Build/Mod and Build/AssetBundles/Windows.
 
