@@ -1,0 +1,18 @@
+# Generated upstream checkout and build output
+External/
+Build/
+
+# Unity-generated project state
+UnityProject/Library/
+UnityProject/Temp/
+UnityProject/Logs/
+UnityProject/obj/
+UnityProject/UserSettings/
+UnityProject/Packages/packages-lock.json
+
+# Generated local shader inputs (created by prepare_unity_project.py)
+UnityProject/Assets/BonelabSpecularOcclusion/SLZShaders/
+UnityProject/Assets/BonelabSpecularOcclusion/Generated/
+UnityProject/Assets/BonelabSpecularOcclusion/shader-map.json
+UnityProject/Packages/manifest.json
+UnityProject/ProjectSettings/ProjectVersion.txt
