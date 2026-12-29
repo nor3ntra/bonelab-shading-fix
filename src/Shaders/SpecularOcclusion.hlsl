@@ -22,7 +22,16 @@ float SLZBonelabSpecularOcclusion(
 {
     float enabled = saturate(_BonelabSpecularOcclusionEnabled);
     if (enabled <= 0.0)
+    {
+        // The caller passes screen-space AO with material AO factored out.
+        // Restore the unmodified material-AO contribution when the master
+        // toggle is off, so F8 is a true comparison against the original shader.
+#if defined(_SCREEN_SPACE_OCCLUSION)
+        return saturate(materialAO);
+#else
         return 1.0;
+#endif
+    }
 
     float localDiffuseLevel = SLZBonelabLuminance(bakedDiffuse);
 
