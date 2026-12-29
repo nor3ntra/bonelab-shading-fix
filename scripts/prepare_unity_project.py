@@ -284,6 +284,14 @@ def main() -> int:
         current = run(["git", "rev-parse", "HEAD"], cwd=EXTERNAL).lower()
         if current != UPSTREAM_COMMIT:
             raise RuntimeError(f"External/Custom-URP must be at {UPSTREAM_COMMIT}, found {current}")
+    # External/Custom-URP is a generated, pinned checkout. Revert all prior
+    # in-place patches before applying the current patch set so repeated builds
+    # and clean clones always start from exactly the same upstream source.
+    run(["git", "reset", "--hard", UPSTREAM_COMMIT], cwd=EXTERNAL)
+    generated_helper = EXTERNAL / "ShaderLibrary" / "BonelabSpecularOcclusion.hlsl"
+    if generated_helper.exists():
+        generated_helper.unlink()
+
     patch_lighting()
     mapping = copy_shader_assets()
     write_project_files()
