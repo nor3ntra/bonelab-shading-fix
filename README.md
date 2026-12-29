@@ -73,6 +73,7 @@ Preference identifiers:
 | Enabled | true | Global enable/disable |
 | BakedLightStrength | 1.0 | Blend strength of the baked-light occlusion curve (0–1) |
 | MaterialAOStrength | 1.0 | Blend strength of material-AO specular occlusion (0–1) |
+| MinimumPerceptualRoughness | 0.35 | Minimum LitMAS perceptual roughness (0–0.75); broadens overly sharp direct and indirect highlights |
 | RendererScanIntervalSeconds | 2.0 | How often newly loaded/spawned renderers are inspected |
 | ToggleKey | F8 | Keyboard toggle key |
 
@@ -84,7 +85,7 @@ The local baked diffuse level is reduced to a scalar luminance and fed through t
 
 visibility = saturate(1 - exp2(-40 * luminance(bakedDiffuse)))
 
-That result is blended by BakedLightStrength. The material-AO term uses a view/roughness-dependent specular visibility approximation and is blended by MaterialAOStrength. The patch separates the material-AO component from screen-space AO before applying the new visibility term, avoiding a second application of the same material-AO factor. The combined factor is applied only to reflection-probe and SSR specular contributions; diffuse lighting and emission are not modified by the new term. Existing horizon occlusion and the screen-space occlusion contribution are retained.
+That result is blended by BakedLightStrength. The material-AO term uses a view/roughness-dependent specular visibility approximation and is blended by MaterialAOStrength. The patch separates the material-AO component from screen-space AO before applying the new visibility term, avoiding a second application of the same material-AO factor. The combined occlusion factor is applied to reflection-probe and SSR specular contributions. Separately, `MinimumPerceptualRoughness` clamps the minimum perceptual roughness in LitMAS surface data, which broadens both direct-light GGX highlights and indirect reflections. A value of `0` preserves the material's authored smoothness; the default `0.35` caps effective smoothness at `0.65`. F8 disables this roughness adjustment along with the occlusion effect. This is a shader-wide setting for replaced LitMAS materials, not a trigger-guard-only mask. Existing horizon occlusion and the screen-space occlusion contribution are retained.
 
 This curve is a starting point based on SLZ's newer public rendering branch, not an in-game calibrated value. Lighting units, the actual M4 shader, and the shipped pipeline still need to be verified on the target installation.
 
