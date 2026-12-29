@@ -20,3 +20,7 @@ Unity Editor 2021.3.16f1 is required by the generated project configuration. Uni
 
 The runtime mod targets the net6 IL2CPP MelonLoader API and compiles against the locally installed MelonLoader and BONELAB-generated assemblies. MelonLoader is distributed separately under its own license:
 https://github.com/LavaGang/MelonLoader
+
+## AudioLink shader include
+
+The BONELAB-era LitMAS AudioLink shader imports AudioLink shader include files from the SLZ Custom-URP source tree. The preparation script copies the AudioLink shader include directory with the upstream source. Its LICENSE.txt contains an MIT-style permission grant and notices for the upstream authors llealloo, cnlohr, and lox9973. The AudioLink shader include code is included as a compile-time dependency; this project does not include the example music/audio content referenced in the AudioLink README.
