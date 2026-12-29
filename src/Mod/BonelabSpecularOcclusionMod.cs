@@ -23,6 +23,7 @@ namespace BonelabSpecularOcclusion
             new HashSet<string>(StringComparer.Ordinal);
 
         private AssetBundle _bundle;
+        private ShaderVariantCollection _variantCollection;
         private MelonPreferences_Entry<bool> _enabled;
         private MelonPreferences_Entry<float> _strength;
         private MelonPreferences_Entry<float> _aoStrength;
@@ -138,7 +139,24 @@ namespace BonelabSpecularOcclusion
                     _replacementShaders[shader.name] = shader;
             }
 
+            var collections = _bundle.LoadAllAssets<ShaderVariantCollection>();
+            if (collections != null && collections.Length > 0 && collections[0] != null)
+            {
+                _variantCollection = collections[0];
+                try
+                {
+                    _variantCollection.WarmUp();
+                    LoggerInstance.Msg("Warmed the retained LitMAS shader variants.");
+                }
+                catch (Exception exception)
+                {
+                    LoggerInstance.Warning("Shader variant prewarm failed; Unity will compile variants on demand: " + exception.Message);
+                }
+            }
+
             LoggerInstance.Msg("Loaded " + _replacementShaders.Count + " patched LitMAS shader(s) from the AssetBundle.");
+            foreach (string shaderName in _replacementShaders.Keys)
+                LoggerInstance.Msg("Bundle shader: " + shaderName);
         }
 
         private void ApplyGlobalSettings()
