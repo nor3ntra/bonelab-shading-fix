@@ -78,8 +78,14 @@ namespace BonelabSpecularOcclusion.Editor
             AssetDatabase.CreateAsset(variants, variantCollectionPath);
             AssetDatabase.SaveAssets();
 
+            string audioLinkLicensePath = ShaderRoot + "/AudioLink/LICENSE.txt";
+            var licenseAssets = new List<string>();
+            if (AssetDatabase.LoadAssetAtPath<TextAsset>(audioLinkLicensePath) != null)
+                licenseAssets.Add(audioLinkLicensePath);
+
             string[] assetNames = shaderPaths
                 .Concat(new[] { variantCollectionPath })
+                .Concat(licenseAssets)
                 .Distinct()
                 .ToArray();
 
