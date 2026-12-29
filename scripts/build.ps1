@@ -50,8 +50,12 @@ Write-Host "[2/4] Compiling the IL2CPP MelonLoader mod..."
 dotnet build $ModProject --configuration Release "-p:BonelabDir=$BonelabDir"
 if ($LASTEXITCODE -ne 0) { throw "MelonLoader mod compilation failed." }
 
-Write-Host "[3/4] Compiling Windows shader AssetBundle in Unity 2021.3.16f1..."
-& $UnityEditorPath -batchmode -quit -projectPath $ProjectPath -executeMethod BonelabSpecularOcclusion.Editor.BuildAssetBundle.BuildWindows -logFile $UnityLog
+Write-Host "[3/4] Compiling Windows shader AssetBundle in Unity 2021.3.16f1 (interactive license mode)..."
+# Do not use -batchmode here. It requests the separate com.unity.editor.headless
+# entitlement, which can fail even when the user's Hub Personal license is active.
+# Normal Editor mode uses the Hub-activated editor entitlement and still supports
+# -executeMethod and -quit; Unity opens its window while importing/building, then exits.
+& $UnityEditorPath -quit -projectPath $ProjectPath -executeMethod BonelabSpecularOcclusion.Editor.BuildAssetBundle.BuildWindows -logFile $UnityLog
 if ($LASTEXITCODE -ne 0) { throw "Unity AssetBundle build failed. Check $UnityLog" }
 
 $BundlePath = Join-Path $RepoRoot "Build\AssetBundles\Windows\bonelab-specular-occlusion"
