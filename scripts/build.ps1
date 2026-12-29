@@ -14,21 +14,22 @@ $ModProject = Join-Path $RepoRoot "src\Mod\BonelabSpecularOcclusion.csproj"
 $UnityLog = Join-Path $RepoRoot "Build\unity-build.log"
 
 # Default to the BONELAB game directory reported for this installation.
-# If the game is installed elsewhere, pass its folder (the one containing BONELAB.exe)
-# or a Meta library root with -BonelabDir.
-if (-not (Test-Path (Join-Path $BonelabDir "BONELAB.exe"))) {
+# If the game is installed elsewhere, pass its folder (the one containing
+# BONELAB_Oculus_Windows64.exe) or a Meta library root with -BonelabDir.
+$BonelabExecutable = "BONELAB_Oculus_Windows64.exe"
+if (-not (Test-Path (Join-Path $BonelabDir $BonelabExecutable))) {
     if (-not (Test-Path $BonelabDir)) {
         throw "Meta library location not found: $BonelabDir. Pass the library location configured in Meta Horizon Link > Settings > General > Library Locations."
     }
 
-    Write-Host "Searching Meta library for BONELAB.exe: $BonelabDir"
-    $gameExecutables = @(Get-ChildItem -Path $BonelabDir -Filter "BONELAB.exe" -File -Recurse -ErrorAction SilentlyContinue)
+    Write-Host "Searching Meta library for BONELAB_Oculus_Windows64.exe: $BonelabDir"
+    $gameExecutables = @(Get-ChildItem -Path $BonelabDir -Filter "BONELAB_Oculus_Windows64.exe" -File -Recurse -ErrorAction SilentlyContinue)
     if ($gameExecutables.Count -eq 0) {
-        throw "BONELAB.exe was not found under '$BonelabDir'. Pass the exact BONELAB game folder (the folder containing BONELAB.exe) with -BonelabDir."
+        throw "BONELAB_Oculus_Windows64.exe was not found under '$BonelabDir'. Pass the exact BONELAB game folder (the folder containing BONELAB_Oculus_Windows64.exe) with -BonelabDir."
     }
     if ($gameExecutables.Count -gt 1) {
         $found = ($gameExecutables | ForEach-Object { $_.DirectoryName }) -join [Environment]::NewLine
-        throw "Multiple BONELAB.exe files were found. Pass the exact game folder using -BonelabDir: " + [Environment]::NewLine + $found
+        throw "Multiple BONELAB_Oculus_Windows64.exe files were found. Pass the exact game folder using -BonelabDir: " + [Environment]::NewLine + $found
     }
     $BonelabDir = $gameExecutables[0].DirectoryName
 }
