@@ -225,7 +225,14 @@ def write_project_files() -> None:
             }
         ],
         "dependencies": {
-            expected_package_name: package_dependency
+            expected_package_name: package_dependency,
+            # Pin SLZ's SRP dependencies directly. Otherwise Unity prefers its
+            # built-in 12.1.8 packages over the 12.1.6 versions required by
+            # this local SLZ URP checkout, leading to missing SLZ shader APIs.
+            "com.unity.render-pipelines.core":
+                package_metadata["dependencies"]["com.unity.render-pipelines.core"],
+            "com.unity.shadergraph":
+                package_metadata["dependencies"]["com.unity.shadergraph"],
         }
     }
     manifest_path = PROJECT / "Packages" / "manifest.json"
