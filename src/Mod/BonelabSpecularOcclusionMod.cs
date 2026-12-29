@@ -62,6 +62,24 @@ namespace BonelabSpecularOcclusion
                     return;
                 }
 
+                bool looksLikeUrp = false;
+                for (Type type = pipeline.GetType(); type != null; type = type.BaseType)
+                {
+                    string typeName = type.FullName ?? type.Name;
+                    if (typeName.IndexOf("UniversalRenderPipeline", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        looksLikeUrp = true;
+                        break;
+                    }
+                }
+
+                if (!looksLikeUrp)
+                {
+                    LoggerInstance.Warning("The active SRP type does not identify itself as Universal Render Pipeline. " +
+                        "This mod targets SLZ Custom-URP; shader replacement may not render correctly. Verify this pipeline type: " +
+                        pipeline.GetType().FullName);
+                }
+
                 if (_replacementShaders.Count == 0)
                     LoggerInstance.Warning("The shader bundle loaded but contained no replacement shaders.");
 
