@@ -33,6 +33,7 @@ namespace BonelabSpecularOcclusion
         private float _nextScanTime;
         private float _nextNoMatchLogTime;
         private int _replacedMaterialCount;
+        private bool _updateFaulted;
 
         public override void OnInitializeMelon()
         {
@@ -103,20 +104,33 @@ namespace BonelabSpecularOcclusion
 
         public override void OnUpdate()
         {
-            if (_toggleKey != KeyCode.None && Input.GetKeyDown(_toggleKey))
-            {
-                _enabled.Value = !_enabled.Value;
-                ApplyGlobalSettings();
-                LoggerInstance.Msg("Specular occlusion " + (_enabled.Value ? "enabled" : "disabled") + ".");
-            }
-
-            if (_bundle == null || _replacementShaders.Count == 0)
+            // Never let an exception from this optional renderer scanner escape
+            // into MelonLoader's shared update dispatch and affect other mods.
+            if (_updateFaulted)
                 return;
 
-            if (Time.unscaledTime >= _nextScanTime)
+            try
             {
-                ScanLoadedRenderers();
-                _nextScanTime = Time.unscaledTime + Mathf.Clamp(_scanInterval.Value, 0.5f, 15.0f);
+                if (_toggleKey != KeyCode.None && Input.GetKeyDown(_toggleKey))
+                {
+                    _enabled.Value = !_enabled.Value;
+                    ApplyGlobalSettings();
+                    LoggerInstance.Msg("Specular occlusion " + (_enabled.Value ? "enabled" : "disabled") + ".");
+                }
+
+                if (_bundle == null || _replacementShaders.Count == 0)
+                    return;
+
+                if (Time.unscaledTime >= _nextScanTime)
+                {
+                    ScanLoadedRenderers();
+                    _nextScanTime = Time.unscaledTime + Mathf.Clamp(_scanInterval.Value, 0.5f, 15.0f);
+                }
+            }
+            catch (Exception exception)
+            {
+                _updateFaulted = true;
+                LoggerInstance.Error("Update/scanner failed; disabling this mod's updates to protect other mods: " + exception);
             }
         }
 
