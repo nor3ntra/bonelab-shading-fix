@@ -122,8 +122,8 @@ def patch_lighting() -> None:
     )
     replace_once(
         ssr,
-        "#endif\n\n    real surfaceReduction = 1.0h / (surfData.roughness * surfData.roughness + 1.0h);",
-        "#endif\n\n    real specularOcclusion = SLZBonelabSpecularOcclusion(fragData.NoV, materialAO, surfData.perceptualRoughness, indSSAO);\n    reflectionProbe *= specularOcclusion;\n    SSRColor.rgb *= specularOcclusion;\n\n    real surfaceReduction = 1.0h / (surfData.roughness * surfData.roughness + 1.0h);",
+        "#endif\n\n#if defined(_SCREEN_SPACE_OCCLUSION)\n    reflectionProbe *= indSSAO;\n    SSRColor.rgb *= indSSAO;\n#endif\n\n    real surfaceReduction = 1.0h / (surfData.roughness * surfData.roughness + 1.0h);",
+        "#endif\n\n    real specularOcclusion = SLZBonelabSpecularOcclusion(fragData.NoV, materialAO, surfData.perceptualRoughness, indSSAO);\n    reflectionProbe *= specularOcclusion;\n    SSRColor.rgb *= specularOcclusion;\n\n#if defined(_SCREEN_SPACE_OCCLUSION)\n    reflectionProbe *= indSSAO;\n    SSRColor.rgb *= indSSAO;\n#endif\n\n    real surfaceReduction = 1.0h / (surfData.roughness * surfData.roughness + 1.0h);",
         "SSR probe and screen-space reflection occlusion",
     )
     replace_once(
