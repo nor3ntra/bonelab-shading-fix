@@ -1,6 +1,6 @@
 # BONELAB Specular Occlusion
 
-A Windows PCVR MelonLoader mod prototype for reducing implausible LitMAS reflection-probe highlights on objects in locally dark environments.
+A Windows PCVR MelonLoader mod prototype for applying view- and roughness-aware specular occlusion to indirect reflections on BONELAB LitMAS materials, while preserving direct-light highlights.
 
 ## What is implemented
 
