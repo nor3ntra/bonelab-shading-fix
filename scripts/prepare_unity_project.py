@@ -214,7 +214,7 @@ def write_project_files() -> None:
         }
     }
     manifest_path = PROJECT / "Packages" / "manifest.json"
-    manifest_text = json.dumps(manifest, indent=2) + "\\n"
+    manifest_text = json.dumps(manifest, indent=2) + "\n"
     manifest_changed = not manifest_path.exists() or manifest_path.read_text(encoding="utf-8") != manifest_text
     manifest_path.write_text(manifest_text, encoding="utf-8")
     if manifest_changed:
