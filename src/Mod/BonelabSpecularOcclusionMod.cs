@@ -19,8 +19,6 @@ namespace BonelabSpecularOcclusion
 
         private readonly Dictionary<string, Shader> _replacementShaders =
             new Dictionary<string, Shader>(StringComparer.Ordinal);
-        private readonly HashSet<string> _observedShaderNames =
-            new HashSet<string>(StringComparer.Ordinal);
         private readonly HashSet<string> _observedRendererShaderPairs =
             new HashSet<string>(StringComparer.Ordinal);
 
@@ -204,8 +202,6 @@ namespace BonelabSpecularOcclusion
                         continue;
 
                     string currentName = material.shader.name;
-                    _observedShaderNames.Add(currentName);
-
                     string rendererShaderPair = renderer.name + " -> " + currentName;
                     if (_observedRendererShaderPairs.Add(rendererShaderPair))
                     {
