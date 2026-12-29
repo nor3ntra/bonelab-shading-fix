@@ -63,6 +63,18 @@ def patch_lighting() -> None:
     helper_dest = EXTERNAL / "ShaderLibrary" / "BonelabSpecularOcclusion.hlsl"
     shutil.copy2(helper_source, helper_dest)
 
+    # In non-VR Editor compilation, the pinned SLZ URP selects an internal
+    # XRPass fallback, but CameraData exposes XRPass through a public field.
+    # C# rejects that inconsistent accessibility (CS0052). The fallback's
+    # members remain internal; only its containing type needs public visibility.
+    xr_pass = EXTERNAL / "Runtime" / "XR" / "XRPass.cs"
+    replace_once(
+        xr_pass,
+        "#else\nnamespace UnityEngine.Rendering.Universal\n{\n    internal class XRPass",
+        "#else\nnamespace UnityEngine.Rendering.Universal\n{\n    public class XRPass",
+        "make non-VR XRPass fallback accessibility match CameraData.xr",
+    )
+
     replace_once(
         lighting,
         "struct SLZDirectSpecLightInfo",
