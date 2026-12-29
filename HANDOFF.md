@@ -15,7 +15,7 @@ Owner-provided environment notes:
 ## Implemented in this repository
 
 - src/Shaders/SpecularOcclusion.hlsl implements a baked-light curve and a view/roughness/material-AO specular visibility approximation.
-- scripts/prepare_unity_project.py downloads the pinned SLZ Custom-URP BONELAB revision, patches the normal and SSR lighting paths, and prepares a local Unity project.
+- scripts/prepare_unity_project.py downloads the pinned SLZ Custom-URP BONELAB revision, patches the normal and SSR lighting paths, and prepares a local Unity project. It validates the upstream package name and writes the correct `file:../../External/Custom-URP` local dependency relative to `UnityProject/Packages`.
 - UnityProject/Assets/BonelabSpecularOcclusion/Editor/BuildAssetBundle.cs builds the renamed LitMAS shader assets into a Windows AssetBundle and creates a common-keyword ShaderVariantCollection.
 - src/Mod/BonelabSpecularOcclusion.csproj targets net6.0 and references the user's generated MelonLoader IL2CPP assemblies.
 - src/Mod/BonelabSpecularOcclusionMod.cs loads the bundle, sets global shader controls, replaces matching SLZ/LitMAS material shaders, scans for later-created renderers, logs discovered shader names, and provides an F8 toggle.
