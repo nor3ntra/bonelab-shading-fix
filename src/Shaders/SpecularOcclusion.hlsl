@@ -39,7 +39,7 @@ float SLZBonelabSpecularOcclusion(
     // Without SSAO, SLZ multiplies the final colour by material AO outside
     // this helper. Return a correction so material AO is replaced rather than
     // stacked: AO * correction = lerp(AO, specularAO, strength).
-    float correction = min(1.0, specularAO / max(ao, 1e-4));
+    float correction = specularAO / max(ao, 1e-4);
     return lerp(1.0, correction, strength);
 #endif
 }
