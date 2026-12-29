@@ -33,8 +33,10 @@ From the repository root:
 
 ~~~powershell
 Set-ExecutionPolicy -Scope Process Bypass
-.\scripts\build.ps1 -BonelabDir "D:\SteamLibrary\steamapps\common\BONELAB" -UnityEditorPath "C:\Program Files\Unity\Hub\Editor\2021.3.16f1\Editor\Unity.exe"
+.\scripts\build.ps1 -UnityEditorPath "C:\Program Files\Unity\Hub\Editor\2021.3.16f1\Editor\Unity.exe"
 ~~~
+
+The build script now defaults to the Meta Horizon Link PC library at C:\Program Files\Meta\Software and searches it for BONELAB.exe. You can also pass a custom Meta library location with -BonelabDir if you changed the library in Meta Horizon Link under Settings > General > Library Locations. The script resolves the actual game folder before building and deploying the DLL.
 
 The script performs these steps:
 
@@ -56,7 +58,7 @@ python .\scripts\prepare_unity_project.py
 To compile the DLL without running Unity:
 
 ~~~powershell
-dotnet build .\src\Mod\BonelabSpecularOcclusion.csproj -c Release -p:BonelabDir="D:\SteamLibrary\steamapps\common\BONELAB"
+dotnet build .\src\Mod\BonelabSpecularOcclusion.csproj -c Release -p:BonelabDir="<folder containing BONELAB.exe>"
 ~~~
 
 ## In-game controls
