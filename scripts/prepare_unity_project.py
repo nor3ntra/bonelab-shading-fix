@@ -81,6 +81,13 @@ def patch_lighting() -> None:
         '#include "BonelabSpecularOcclusion.hlsl"\n\nstruct SLZDirectSpecLightInfo',
         "include specular-occlusion helper",
     )
+
+    replace_once(
+        lighting,
+        "data.perceptualRoughness = real(1.0) - smoothness;",
+        "data.perceptualRoughness = SLZBonelabAdjustPerceptualRoughness(smoothness);",
+        "apply LitMAS perceptual roughness floor to direct and indirect specular",
+    )
     replace_once(
         lighting,
         "void SLZImageBasedSpecular(inout real3 specular, half3 reflectionDir, const SLZFragData fragData, const SLZSurfData surfData, half indSSAO)",
