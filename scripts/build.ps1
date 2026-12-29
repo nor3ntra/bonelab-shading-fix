@@ -45,6 +45,7 @@ if (-not $SkipDeploy) {
     New-Item -ItemType Directory -Force -Path $ModsDir, $ModDataDir | Out-Null
     Copy-Item -Force $ModDll (Join-Path $ModsDir "BonelabSpecularOcclusion.dll")
     Copy-Item -Force $BundlePath (Join-Path $ModDataDir "bonelab-specular-occlusion")
+    Copy-Item -Force (Join-Path $RepoRoot "THIRD_PARTY_NOTICES.md") (Join-Path $ModDataDir "THIRD_PARTY_NOTICES.md")
     Write-Host "Deployed. Launch BONELAB and check MelonLoader/Logs for shader scan results."
 } else {
     Write-Host "SkipDeploy was set; outputs are in Build/."
