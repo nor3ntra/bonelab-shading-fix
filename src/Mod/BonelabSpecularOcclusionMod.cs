@@ -152,19 +152,23 @@ namespace BonelabSpecularOcclusion
                     _replacementShaders[shader.name] = shader;
             }
 
-            var collections = _bundle.LoadAllAssets<ShaderVariantCollection>();
-            if (collections != null && collections.Length > 0 && collections[0] != null)
+            try
             {
-                _variantCollection = collections[0];
-                try
+                var collections = _bundle.LoadAllAssets<ShaderVariantCollection>();
+                if (collections != null && collections.Length > 0 && collections[0] != null)
                 {
+                    _variantCollection = collections[0];
                     _variantCollection.WarmUp();
                     LoggerInstance.Msg("Warmed the retained LitMAS shader variants.");
                 }
-                catch (Exception exception)
+                else
                 {
-                    LoggerInstance.Warning("Shader variant prewarm failed; Unity will compile variants on demand: " + exception.Message);
+                    LoggerInstance.Warning("No ShaderVariantCollection was found in the bundle; Unity will compile variants on demand.");
                 }
+            }
+            catch (Exception exception)
+            {
+                LoggerInstance.Warning("Shader variant prewarm failed; Unity will compile variants on demand: " + exception.Message);
             }
 
             LoggerInstance.Msg("Loaded " + _replacementShaders.Count + " patched LitMAS shader(s) from the AssetBundle.");
@@ -205,7 +209,10 @@ namespace BonelabSpecularOcclusion
                     string rendererShaderPair = renderer.name + " -> " + currentName;
                     if (_observedRendererShaderPairs.Add(rendererShaderPair))
                     {
-                        if (_observedRendererShaderPairs.Count <= 120)
+                        bool isM4Named = renderer.name.IndexOf("M4", StringComparison.OrdinalIgnoreCase) >= 0;
+                        bool isWeaponNamed = renderer.name.IndexOf("rifle", StringComparison.OrdinalIgnoreCase) >= 0;
+                        bool isLitMas = currentName.StartsWith(SourcePrefix, StringComparison.Ordinal);
+                        if (isM4Named || isWeaponNamed || isLitMas || _observedRendererShaderPairs.Count <= 120)
                             LoggerInstance.Msg("Observed renderer shader: " + rendererShaderPair);
                         else if (_observedRendererShaderPairs.Count == 121)
                             LoggerInstance.Warning("Further renderer/shader diagnostics omitted after 120 unique pairs.");
