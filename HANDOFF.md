@@ -14,7 +14,7 @@ Owner-provided environment notes:
 
 ## Implemented in this repository
 
-- src/Shaders/SpecularOcclusion.hlsl implements a baked-light curve and a view/roughness/material-AO specular visibility approximation.
+- src/Shaders/SpecularOcclusion.hlsl implements view- and roughness-aware material-AO specular occlusion. It affects environment probes and SSR only; direct-light specular, diffuse, and authored material roughness are preserved.
 - scripts/prepare_unity_project.py downloads the pinned SLZ Custom-URP BONELAB revision, patches the normal and SSR lighting paths, and prepares a local Unity project. It validates the upstream package name and writes the correct `file:../../External/Custom-URP` local dependency relative to `UnityProject/Packages`.
 - UnityProject/Assets/BonelabSpecularOcclusion/Editor/BuildAssetBundle.cs builds the renamed LitMAS shader assets into a Windows AssetBundle and creates a common-keyword ShaderVariantCollection.
 - src/Mod/BonelabSpecularOcclusion.csproj targets net6.0 and references the user's generated MelonLoader IL2CPP assemblies.
@@ -78,6 +78,6 @@ Do not infer successful operation solely from the DLL loading. A visible change 
 
 ## Tuning notes
 
-The baked-light curve is based on the exponential family found in SLZ's newer public branch. It is an initial response curve, not a calibrated result. BakedLightStrength and MaterialAOStrength are user-configurable between 0 and 1. The patch separates material AO from screen-space AO before applying the new specular visibility, so material AO is not intentionally stacked twice. Existing horizon occlusion and screen-space occlusion remain intact.
+`SpecularOcclusionStrength` blends from the original SLZ AO attenuation to a view/roughness-aware specular-AO approximation. The patch preserves SLZ's original `min(screenAO, materialAO)` composition when strength is zero; it does not divide the combined AO value to infer screen AO. Direct-light highlights, diffuse lighting, and material roughness are unchanged. All five copied LitMAS shader variants share the effect. Other shader families still require separate shader integration.
 
 If the game uses a different Unity version, pipeline, or shader family, adjust the source strategy before attempting binary shader patching. Do not assume that changing HLSL alone changes shaders already compiled into the game.
