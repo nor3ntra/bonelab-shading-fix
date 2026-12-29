@@ -14,7 +14,8 @@
   </PropertyGroup>
 
   <Target Name="ValidateBonelabReferences" BeforeTargets="ResolveReferences">
-    <Error Condition="'$(BonelabDir)' == ''" Text="Set BonelabDir to your BONELAB installation folder, e.g. -p:BonelabDir=&quot;D:\SteamLibrary\steamapps\common\BONELAB&quot;." />
+    <Error Condition="'$(BonelabDir)' == ''" Text="Set BonelabDir to the folder containing BONELAB_Oculus_Windows64.exe." />
+    <Error Condition="!Exists('$(BonelabDir)\BONELAB_Oculus_Windows64.exe')" Text="BONELAB_Oculus_Windows64.exe not found in BonelabDir. Set BonelabDir to the game folder containing that executable." />
     <Error Condition="!Exists('$(BonelabDir)\MelonLoader\net6\MelonLoader.dll')" Text="MelonLoader.dll not found. Install MelonLoader and launch BONELAB once before building." />
     <Error Condition="!Exists('$(BonelabDir)\MelonLoader\Il2CppAssemblies\UnityEngine.CoreModule.dll')" Text="Unity IL2CPP assemblies not found. Launch BONELAB once with MelonLoader so Il2CppAssemblies are generated." />
   </Target>
