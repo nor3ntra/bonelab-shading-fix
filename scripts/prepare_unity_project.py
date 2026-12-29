@@ -123,8 +123,6 @@ def copy_shader_assets() -> list[dict[str, str]]:
         shutil.rmtree(SHADER_ASSETS)
     SHADER_ASSETS.mkdir(parents=True)
 
-    # Include trees hold the original forward/depth/SSR injectors and triplanar
-    # support required by the LitMAS assets. Shader sources remain external.
     for folder in ("LitMASInclude", "Include"):
         src = SOURCE_SHADER_DIR / folder
         if src.exists():
@@ -159,7 +157,7 @@ def write_project_files() -> None:
     (ASSETS / "Editor").mkdir(parents=True, exist_ok=True)
     manifest = {
         "dependencies": {
-            "com.unity.render-pipelines.universal": "file:../../External/Custom-URP",
+            "com.unity.render-pipelines.universal": "file:../External/Custom-URP",
             "com.unity.textmeshpro": "3.0.6",
             "com.unity.modules.assetbundle": "1.0.0",
             "com.unity.modules.physics": "1.0.0",
