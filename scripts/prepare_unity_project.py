@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -184,12 +185,43 @@ def write_project_files() -> None:
     (PROJECT / "Packages").mkdir(parents=True, exist_ok=True)
     (PROJECT / "ProjectSettings").mkdir(parents=True, exist_ok=True)
     (ASSETS / "Editor").mkdir(parents=True, exist_ok=True)
+    package_json_path = EXTERNAL / "package.json"
+    if not package_json_path.is_file():
+        raise RuntimeError(f"SLZ URP package.json is missing: {package_json_path}")
+    package_metadata = json.loads(package_json_path.read_text(encoding="utf-8"))
+    expected_package_name = "com.unity.render-pipelines.universal"
+    if package_metadata.get("name") != expected_package_name:
+        raise RuntimeError(
+            f"Unexpected local URP package name in {package_json_path}: "
+            f"{package_metadata.get('name')!r}"
+        )
+
+    # Unity resolves file: dependencies relative to the project's Packages folder.
+    # External/Custom-URP is a sibling of UnityProject, so the path must go up
+    # from UnityProject/Packages to the repository root before entering External.
+    package_relative_path = Path(os.path.relpath(EXTERNAL, PROJECT / "Packages")).as_posix()
+    package_dependency = "file:" + package_relative_path
+    resolved_package_path = (PROJECT / "Packages" / package_relative_path).resolve()
+    if resolved_package_path != EXTERNAL.resolve():
+        raise RuntimeError(
+            "Generated URP package path does not resolve to the checked-out source: "
+            f"{resolved_package_path} != {EXTERNAL.resolve()}"
+        )
+
     manifest = {
         "dependencies": {
-            "com.unity.render-pipelines.universal": "file:../External/Custom-URP"
+            expected_package_name: package_dependency
         }
     }
-    (PROJECT / "Packages" / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    manifest_path = PROJECT / "Packages" / "manifest.json"
+    manifest_text = json.dumps(manifest, indent=2) + "\\n"
+    manifest_changed = not manifest_path.exists() or manifest_path.read_text(encoding="utf-8") != manifest_text
+    manifest_path.write_text(manifest_text, encoding="utf-8")
+    if manifest_changed:
+        # The old lock can retain the previous, invalid local package location.
+        lock_path = PROJECT / "Packages" / "packages-lock.json"
+        if lock_path.exists():
+            lock_path.unlink()
     (PROJECT / "ProjectSettings" / "ProjectVersion.txt").write_text(
         "m_EditorVersion: 2021.3.16f1\n", encoding="utf-8")
     ignore = ROOT / ".gitignore"
@@ -218,6 +250,8 @@ def main() -> int:
     print(f"Prepared Unity 2021.3.16f1 project with {len(mapping)} patched LitMAS shader(s).")
     print(f"SLZ source revision: {UPSTREAM_COMMIT}")
     print(f"Unity project: {PROJECT}")
+    print(f"SLZ URP package dependency: file:{Path(os.path.relpath(EXTERNAL, PROJECT / 'Packages')).as_posix()}")
+    print(f"SLZ URP package resolved path: {(PROJECT / 'Packages' / Path(os.path.relpath(EXTERNAL, PROJECT / 'Packages'))).resolve()}")
     for entry in mapping:
         print(f"  {entry['source']} -> {entry['replacement']}")
     return 0
