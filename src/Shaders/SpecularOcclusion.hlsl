@@ -38,11 +38,19 @@ float SLZBonelabSpecularOcclusion(
     float exponent = exp2(-16.0 * saturate(perceptualRoughness) - 1.0);
     float aoVisibility = saturate(
         pow(max(saturate(noV) + ao, 1e-4), exponent) - 1.0 + ao);
-    // The caller separates the material-AO component from screen-space AO,
-    // so this term replaces the old uniform specular-AO multiplication rather
-    // than stacking on top of it.
-    aoVisibility = lerp(1.0, aoVisibility,
-        saturate(_BonelabSpecularOcclusionAOStrength));
+    float aoStrength = saturate(_BonelabSpecularOcclusionAOStrength);
+#if defined(_SCREEN_SPACE_OCCLUSION)
+    // With SSAO enabled, the caller separates material AO from the screen
+    // factor, and surfData.occlusion is reset to 1 before final composition.
+    // Preserve the old AO result when strength is zero.
+    aoVisibility = lerp(ao, aoVisibility, aoStrength);
+#else
+    // Without SSAO, SLZ multiplies the final result by material AO after this
+    // function. Apply only a correction so the final result becomes
+    // lerp(materialAO, AOVisibility, strength), not materialAO * AOVisibility.
+    float aoCorrection = min(1.0, aoVisibility / max(ao, 1e-4));
+    aoVisibility = lerp(1.0, aoCorrection, aoStrength);
+#endif
 
     return lerp(1.0, bakedVisibility * aoVisibility, enabled);
 }
