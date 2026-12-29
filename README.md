@@ -1,27 +1,93 @@
 # BONELAB Specular Occlusion
 
-A PCVR mod prototype intended to reduce implausible reflection-probe highlights
-on objects in locally dark environments.
+A Windows PCVR MelonLoader mod prototype for reducing implausible LitMAS reflection-probe highlights on objects in locally dark environments.
 
-## Status
+## What is implemented
 
-This repository is in the early implementation stage.
+- A source patch for the BONELAB-era SLZ URP lighting code.
+- Baked-light specular occlusion in the standard reflection-probe path.
+- The same occlusion term in the screen-space-reflection path and its probe fallback.
+- Material-AO specular visibility, using the Frostbite/Gotanda approximation.
+- A Unity 2021.3.16f1 AssetBundle builder which includes renamed LitMAS shader assets and a ShaderVariantCollection.
+- An IL2CPP MelonLoader mod which loads the AssetBundle and replaces matching SLZ/LitMAS/* materials, including materials found after startup.
+- MelonPreferences for enable state, baked-light strength, material-AO strength, scan cadence, and toggle key.
+- Runtime diagnostics for Unity version, render pipeline, graphics API, shader names seen, and successful material replacements.
 
-- [x] Research the public SLZ rendering source and identify the BONELAB-era LitMAS shader entry point.
-- [x] Add an independent, parameterised HLSL specular-occlusion math prototype.
-- [ ] Verify the game's actual render pipeline, graphics API, and target M4 shader at runtime.
-- [ ] Confirm the exact SLZ source revision matching the shipped game.
-- [ ] Integrate the prototype into the LitMAS forward and SSR paths.
-- [ ] Build and validate an AssetBundle in Unity 2021.3.16f1.
-- [ ] Implement the IL2CPP MelonLoader runtime loader and safe material replacement.
-- [ ] Test in headset and tune defaults.
+## Build requirements
 
-See [HANDOFF.md](HANDOFF.md) for the original investigation and constraints, and
-[docs/SHADER_DESIGN.md](docs/SHADER_DESIGN.md) for the shader integration contract.
+This repository does not contain BONELAB game files, Unity's editor, MelonLoader binaries, or the SLZ source package. The preparation script downloads the pinned SLZ source revision to External/Custom-URP at build time; it is not copied into this repository.
 
-## Important limitation
+You need:
 
-The HLSL prototype is not yet connected to a complete LitMAS shader and no
-DLL or AssetBundle is included. Unity Editor and BONELAB game files are needed
-to build and validate the final mod. The prototype must not be treated as a
-working in-game fix yet.
+1. BONELAB for Windows with MelonLoader installed.
+2. Launch BONELAB once after installing MelonLoader so MelonLoader/Il2CppAssemblies is generated.
+3. Unity Editor 2021.3.16f1 installed.
+4. .NET 6 SDK, Python 3, and Git available on PATH.
+5. A Windows PowerShell session.
+
+The Unity version above follows the owner's handoff note. Confirm it matches the installed game build before compiling. A mismatched Unity shader compiler/package revision can produce a bundle that loads but renders incorrectly.
+
+## Build and deploy
+
+From the repository root:
+
+~~~powershell
+Set-ExecutionPolicy -Scope Process Bypass
+.\scripts\build.ps1 -BonelabDir "D:\SteamLibrary\steamapps\common\BONELAB" -UnityEditorPath "C:\Program Files\Unity\Hub\Editor\2021.3.16f1\Editor\Unity.exe"
+~~~
+
+The script performs these steps:
+
+1. Fetches the exact SLZ Custom-URP commit f57d7bd6b76259150c1074f45bf0356ceae1a413.
+2. Patches ShaderLibrary/SLZLighting.hlsl and ShaderLibrary/SLZLightingSSR.hlsl. The patcher fails if the expected upstream integration points are missing or ambiguous.
+3. Copies the LitMAS shader source and required include trees into the generated Unity project, renaming the shader assets while preserving their material property layouts.
+4. Builds the IL2CPP MelonLoader DLL against the assemblies generated in the BONELAB installation.
+5. Uses Unity to build a Windows AssetBundle.
+6. Deploys the DLL and AssetBundle into the game's Mods folder.
+
+Build outputs are also left in Build/Mod and Build/AssetBundles/Windows.
+
+To prepare the Unity project without building or deploying:
+
+~~~powershell
+python .\scripts\prepare_unity_project.py
+~~~
+
+To compile the DLL without running Unity:
+
+~~~powershell
+dotnet build .\src\Mod\BonelabSpecularOcclusion.csproj -c Release -p:BonelabDir="D:\SteamLibrary\steamapps\common\BONELAB"
+~~~
+
+## In-game controls
+
+- F8 toggles the effect at runtime.
+- MelonLoader preferences are stored in the normal MelonPreferences.cfg file.
+
+Preference identifiers:
+
+| Preference | Default | Purpose |
+|---|---:|---|
+| Enabled | true | Global enable/disable |
+| BakedLightStrength | 1.0 | Blend strength of the baked-light occlusion curve (0–1) |
+| MaterialAOStrength | 1.0 | Blend strength of material-AO specular occlusion (0–1) |
+| RendererScanIntervalSeconds | 2.0 | How often newly loaded/spawned renderers are inspected |
+| ToggleKey | F8 | Keyboard toggle key |
+
+The game log should report the loaded replacement shader count and, once a matching material is encountered, the number of materials patched. If no material is replaced, the mod logs observed shader names. That output is important: the M4's actual shader name has not yet been independently verified against the owner's installed game.
+
+## How the shader behaves
+
+The local baked diffuse level is reduced to a scalar luminance and fed through the SLZ exponential family:
+
+visibility = saturate(1 - exp2(-40 * luminance(bakedDiffuse)))
+
+That result is blended by BakedLightStrength. The material AO term uses a view/roughness-dependent specular visibility approximation and is blended by MaterialAOStrength. The combined factor is applied only to the reflection-probe and SSR specular contributions; diffuse lighting and emission are not modified by the new term. Existing horizon occlusion and the game's existing SSAO handling are retained.
+
+This curve is a starting point based on SLZ's newer public rendering branch, not an in-game calibrated value. Lighting units, the actual M4 shader, and the shipped pipeline still need to be verified on the target installation.
+
+## Current verification status
+
+Source and build scripts have been added, but this repository has not yet been compiled with Unity or the owner's BONELAB IL2CPP assemblies, and it has not been tested in headset. The available development environment does not contain Unity Editor or the installed game. Do not treat a successful source commit as proof of a working in-game mod.
+
+See HANDOFF.md for the exact remaining validation checklist and docs/SHADER_DESIGN.md for the integration details.
