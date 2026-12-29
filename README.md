@@ -36,7 +36,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 .\scripts\build.ps1 -UnityEditorPath "C:\Program Files\Unity\Hub\Editor\2021.3.16f1\Editor\Unity.exe"
 ~~~
 
-The build script now defaults to the Meta Horizon Link PC library at C:\Program Files\Meta\Software and searches it for BONELAB.exe. You can also pass a custom Meta library location with -BonelabDir if you changed the library in Meta Horizon Link under Settings > General > Library Locations. The script resolves the actual game folder before building and deploying the DLL.
+The build script now defaults to the Meta Horizon Link PC library at C:\Program Files\Meta\Software and searches it for BONELAB.exe. You can also pass a custom Meta library location with -BonelabDir if you changed it in Meta Horizon Link under Settings > General > Library Locations. Meta documents how to manage these library locations [here](https://www.meta.com/help/quest/504680573895295/). The script resolves the actual game folder before building and deploying the DLL.
 
 The script performs these steps:
 
