@@ -50,6 +50,6 @@ If the shader variant collection cannot be warmed at runtime, Unity compiles req
 1. The installed game's render pipeline must be confirmed. The copied shaders declare the Universal Render Pipeline and will not be suitable for a built-in-render-pipeline game.
 2. The M4 must actually use one of the SLZ/LitMAS shaders. The mod logs the shader names it observes if no replacement occurs.
 3. The target game's Unity version and the editor version must match. The owner's handoff specifies 2021.3.16f1; verify against the installed build.
-4. Probe and baked-light values are assumed to be in compatible linear rendering units for the selected curve. This assumption needs headset tuning.
+4. The material AO channel and screen-space AO are the current occlusion inputs. The approximation's response and roughness dependence still need headset tuning in both exposed and crevice regions.
 5. The code must be compiled against the owner's MelonLoader Il2CppAssemblies and run against the installed Windows game.
 6. The effect must be compared with F8 on and off in the same dim and bright scenes, with SSR and SSAO configurations checked separately.
