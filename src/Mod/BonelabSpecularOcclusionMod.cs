@@ -21,6 +21,8 @@ namespace BonelabSpecularOcclusion
             new Dictionary<string, Shader>(StringComparer.Ordinal);
         private readonly HashSet<string> _observedShaderNames =
             new HashSet<string>(StringComparer.Ordinal);
+        private readonly HashSet<string> _observedRendererShaderPairs =
+            new HashSet<string>(StringComparer.Ordinal);
 
         private AssetBundle _bundle;
         private ShaderVariantCollection _variantCollection;
@@ -204,6 +206,15 @@ namespace BonelabSpecularOcclusion
                     string currentName = material.shader.name;
                     _observedShaderNames.Add(currentName);
 
+                    string rendererShaderPair = renderer.name + " -> " + currentName;
+                    if (_observedRendererShaderPairs.Add(rendererShaderPair))
+                    {
+                        if (_observedRendererShaderPairs.Count <= 120)
+                            LoggerInstance.Msg("Observed renderer shader: " + rendererShaderPair);
+                        else if (_observedRendererShaderPairs.Count == 121)
+                            LoggerInstance.Warning("Further renderer/shader diagnostics omitted after 120 unique pairs.");
+                    }
+
                     if (!currentName.StartsWith(SourcePrefix, StringComparison.Ordinal))
                         continue;
 
@@ -226,21 +237,11 @@ namespace BonelabSpecularOcclusion
                 LoggerInstance.Msg("Patched " + replacementsThisPass + " material(s) this scan; total replacements: " +
                     _replacedMaterialCount + "; renderers scanned: " + scanned + ".");
             }
-            else if (Time.unscaledTime >= _nextNoMatchLogTime)
+            else if (_replacedMaterialCount == 0 && Time.unscaledTime >= _nextNoMatchLogTime)
             {
                 _nextNoMatchLogTime = Time.unscaledTime + 30.0f;
-                LoggerInstance.Warning("No SLZ/LitMAS materials were replaced yet. The target object may use another shader, " +
-                    "or this BONELAB build may not use the pinned LitMAS source.");
-                int shown = 0;
-                foreach (string shaderName in _observedShaderNames)
-                {
-                    LoggerInstance.Msg("Observed renderer shader: " + shaderName);
-                    if (++shown >= 60)
-                    {
-                        LoggerInstance.Msg("Additional shader names omitted from this diagnostic.");
-                        break;
-                    }
-                }
+                LoggerInstance.Warning("No SLZ/LitMAS materials have been found yet. Check the observed renderer/shader pairs above; " +
+                    "the M4 may use a different shader family than the pinned LitMAS source.");
             }
         }
     }
