@@ -152,7 +152,7 @@ def copy_shader_assets() -> list[dict[str, str]]:
         shutil.rmtree(SHADER_ASSETS)
     SHADER_ASSETS.mkdir(parents=True)
 
-    for folder in ("LitMASInclude", "Include"):
+    for folder in ("LitMASInclude", "Include", "AudioLink"):
         src = SOURCE_SHADER_DIR / folder
         if src.exists():
             shutil.copytree(src, SHADER_ASSETS / folder)
