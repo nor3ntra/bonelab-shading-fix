@@ -242,6 +242,11 @@ def write_project_files() -> None:
             # compiled out while CameraData still declares its XRPass field.
             "com.unity.modules.vr": "1.0.0",
             "com.unity.modules.xr": "1.0.0",
+            # AssetBundle APIs are an optional built-in module in Unity 2021.3.
+            # Without this package Unity emits "AssetBundle is not supported
+            # because the module AssetBundle is disabled in the build" and
+            # produces an unusable bundle.
+            "com.unity.modules.assetbundle": "1.0.0",
             # SLZ's volumetric texture helpers call Texture2D.EncodeToPNG/JPG/
             # EXR/TGA, which are provided by UnityEngine.ImageConversionModule.
             "com.unity.modules.imageconversion": "1.0.0",
