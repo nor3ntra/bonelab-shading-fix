@@ -1,6 +1,5 @@
 param(
-    [Parameter(Mandatory = $true)]
-    [string]$BonelabDir,
+    [string]$BonelabDir = (Join-Path $env:ProgramFiles "Meta\Software"),
 
     [Parameter(Mandatory = $true)]
     [string]$UnityEditorPath,
@@ -14,7 +13,28 @@ $ProjectPath = Join-Path $RepoRoot "UnityProject"
 $ModProject = Join-Path $RepoRoot "src\Mod\BonelabSpecularOcclusion.csproj"
 $UnityLog = Join-Path $RepoRoot "Build\unity-build.log"
 
-if (-not (Test-Path $BonelabDir)) { throw "BONELAB directory not found: $BonelabDir" }
+# Meta's default PC app library is under Program Files\Meta\Software.
+# BONELAB.exe is inside a game-specific folder beneath that library.
+# Custom Meta library locations can be passed with -BonelabDir.
+if (-not (Test-Path (Join-Path $BonelabDir "BONELAB.exe"))) {
+    if (-not (Test-Path $BonelabDir)) {
+        throw "Meta library location not found: $BonelabDir. Pass the library location configured in Meta Horizon Link > Settings > General > Library Locations."
+    }
+
+    Write-Host "Searching Meta library for BONELAB.exe: $BonelabDir"
+    $matches = @(Get-ChildItem -Path $BonelabDir -Filter "BONELAB.exe" -File -Recurse -ErrorAction SilentlyContinue)
+    if ($matches.Count -eq 0) {
+        throw "BONELAB.exe was not found under '$BonelabDir'. Pass the exact BONELAB game folder (the folder containing BONELAB.exe) with -BonelabDir."
+    }
+    if ($matches.Count -gt 1) {
+        $found = ($matches | ForEach-Object { $_.DirectoryName }) -join [Environment]::NewLine
+        throw "Multiple BONELAB.exe files were found. Pass the exact game folder using -BonelabDir: " + [Environment]::NewLine + $found
+    }
+    $BonelabDir = $matches[0].DirectoryName
+}
+
+$BonelabDir = (Resolve-Path $BonelabDir).Path
+Write-Host "Using Meta BONELAB installation: $BonelabDir"
 if (-not (Test-Path $UnityEditorPath)) { throw "Unity Editor executable not found: $UnityEditorPath" }
 if (-not (Get-Command python -ErrorAction SilentlyContinue)) { throw "Python 3 is required. Install Python and ensure 'python' is on PATH." }
 if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) { throw ".NET SDK 6 or later is required. Install the SDK and ensure 'dotnet' is on PATH." }
