@@ -208,7 +208,22 @@ def write_project_files() -> None:
             f"{resolved_package_path} != {EXTERNAL.resolve()}"
         )
 
+    # SLZ's modified SRP Core package is distributed through its scoped
+    # registry, not Unity's public registry. The local Custom-URP package
+    # depends on com.unity.render-pipelines.core (8148.x), so register the
+    # official SLZ scopes or Unity reports that URP's dependency is missing.
     manifest = {
+        "scopedRegistries": [
+            {
+                "name": "SLZ",
+                "url": "https://registry.stresslevelzero.com",
+                "scopes": [
+                    "com.stresslevelzero",
+                    "com.unity.render-pipelines",
+                    "com.unity.shadergraph",
+                ],
+            }
+        ],
         "dependencies": {
             expected_package_name: package_dependency
         }
