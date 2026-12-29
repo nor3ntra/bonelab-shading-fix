@@ -13,23 +13,16 @@ The LitMAS shader assets are copied from ModResources/SLZShaders~/LitMAS*.shader
 
 ## Occlusion math
 
-The helper is `src/Shaders/SpecularOcclusion.hlsl`. It takes the local baked diffuse contribution captured after lightmap/SH evaluation but before real-time direct lighting is added. It also provides a perceptual-roughness floor: the LitMAS MAS texture stores smoothness in its blue channel, and `SLZGetSurfDataMetallicGloss` converts that value into perceptual roughness. The floor is applied after the material's normal-map smoothness contribution, so it affects both direct GGX highlights and indirect reflection blur. The floor is blended out when the master toggle is disabled.
-
-Baked-light visibility:
-
-    localLevel = luminance(max(bakedDiffuse, 0))
-    bakedVisibility = saturate(1 - exp2(-40 * localLevel))
-    bakedVisibility = lerp(1, bakedVisibility, BakedLightStrength)
-
-Material-AO specular visibility:
+The helper in `src/Shaders/SpecularOcclusion.hlsl` uses a Lagarde-style view/roughness-aware ambient specular occlusion approximation:
 
     exponent = exp2(-16 * perceptualRoughness - 1)
-    aoVisibility = saturate(pow(max(saturate(NoV) + AO, 1e-4), exponent) - 1 + AO)
-    aoVisibility = lerp(1, aoVisibility, MaterialAOStrength)
+    specularAO = saturate(pow(max(NoV + materialAO, 1e-4), exponent) - 1 + materialAO)
 
-The fragment functions preserve the raw material-AO value before SLZ resets its final multiplier when screen-space AO is enabled. They divide the existing indirect-AO value by the material-AO portion to recover the separate screen-space term, then pass the raw material AO to the new specular-visibility function. This lets the new formula replace the previous uniform AO multiplier rather than double-count it. The result is blended against 1 by the master enable scalar and multiplies only the environment-probe contribution. In the SSR path, it multiplies both the SSR contribution and the probe contribution that remains as the SSR fallback. It does not modify diffuse lighting or emission. The existing horizon-occlusion function remains in place.
+Only the environment-probe and SSR reflection contributions are changed. Diffuse, emission, direct-light GGX highlights, baked directional-light specular, and the material's authored roughness are left untouched.
 
-The baked-light curve is the same exponential family used in SLZ's newer public rendering code. It is intentionally exposed as a blend strength because the lighting units in the shipping game have not been measured. Do not claim that its response has been calibrated to the M4 screenshot until it has been tested in-game.
+The AO composition is important. SLZ's `CreateAmbientOcclusionFactor` combines screen-space AO and the material AO with `min(screenAO, materialAO)`, not multiplication. The patch therefore samples the uncombined screen-space AO separately. When SSAO is enabled, the helper returns a correction factor relative to the existing screen-space AO multiplier; at strength zero the result is exactly the original `min(screenAO, materialAO)`, and at full strength it becomes `min(screenAO, specularAO)`. Without SSAO, the original final material-AO multiplication remains in place, and the helper returns a correction so material AO is replaced rather than stacked. The same correction is applied to SSR hits and their reflection-probe fallback. The existing horizon-occlusion function remains in place.
+
+This is an AO-based approximation rather than ray-traced or bent-normal visibility. It is applied by the shared SLZ lighting functions used by the five copied LitMAS shader variants. Other shader families are not modified by this bundle.
 
 ## Shader global controls
 
@@ -37,7 +30,6 @@ The MelonLoader mod sets these global shader values:
 
 - _BonelabSpecularOcclusionEnabled
 - _BonelabSpecularOcclusionStrength
-- _BonelabSpecularOcclusionAOStrength
 
 When the mod is absent, these global values default to zero and the new function returns 1, preserving original shader output.
 
