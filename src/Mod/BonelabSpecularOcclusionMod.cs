@@ -49,6 +49,19 @@ namespace BonelabSpecularOcclusion
                 LoggerInstance.Msg("Render pipeline: " +
                     (pipeline == null ? "Built-in / not exposed as an SRP asset" : pipeline.GetType().FullName));
 
+                if (!string.Equals(Application.unityVersion, "2021.3.16f1", StringComparison.Ordinal))
+                {
+                    LoggerInstance.Warning("This source project targets Unity 2021.3.16f1, but the running game reports " +
+                        Application.unityVersion + ". Build the AssetBundle with the game's matching Unity version.");
+                }
+
+                if (pipeline == null)
+                {
+                    LoggerInstance.Error("No Scriptable Render Pipeline asset is active. This mod replaces URP LitMAS shaders, " +
+                        "so it will not attempt material replacement on a Built-in Render Pipeline game.");
+                    return;
+                }
+
                 if (_replacementShaders.Count == 0)
                     LoggerInstance.Warning("The shader bundle loaded but contained no replacement shaders.");
 
