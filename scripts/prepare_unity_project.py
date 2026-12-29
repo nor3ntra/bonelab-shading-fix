@@ -14,6 +14,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+if sys.version_info < (3, 10):
+    raise RuntimeError("Python 3.10 or newer is required.")
+
 ROOT = Path(__file__).resolve().parents[1]
 UPSTREAM_URL = "https://github.com/StressLevelZero/Custom-URP.git"
 UPSTREAM_COMMIT = "f57d7bd6b76259150c1074f45bf0356ceae1a413"
@@ -157,10 +160,7 @@ def write_project_files() -> None:
     (ASSETS / "Editor").mkdir(parents=True, exist_ok=True)
     manifest = {
         "dependencies": {
-            "com.unity.render-pipelines.universal": "file:../External/Custom-URP",
-            "com.unity.textmeshpro": "3.0.6",
-            "com.unity.modules.assetbundle": "1.0.0",
-            "com.unity.modules.physics": "1.0.0",
+            "com.unity.render-pipelines.universal": "file:../External/Custom-URP"
         }
     }
     (PROJECT / "Packages" / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
